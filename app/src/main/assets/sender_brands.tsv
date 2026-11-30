@@ -5,7 +5,6 @@
 101033	bobcard
 101MKT	kotak
 106107	utkarsh_bank
-106234	hdfc_ergo
 110111	canara_bank
 110197	paytm
 110461	paytm
@@ -166,7 +165,6 @@ ALYTEM	alyte
 ALYTEP	alyte
 ALYTEV	alyte
 ALYTEX	alyte
-AMARON	amaron
 AMPCIR	experian
 AMPEX	experian
 AMPEXP	experian
@@ -199,13 +197,6 @@ APWELL	apollo247
 APollo	apollo_hospitals
 AQALEN	lenskart
 AQUALS	lenskart
-ARBACS	amaron
-ARBPOD	amaron
-ARCALL	amaron
-ARCARE	amaron
-ARERTL	amaron
-ARGPOD	amaron
-ARMAPP	amaron
 ARWAPB	airtel
 ARWDTH	airtel
 ARWHRD	airtel
@@ -388,9 +379,7 @@ DBAKMY	canara_bank
 DCBANK	dcb_bank
 DCBBNK	dcb_bank
 DCTHLN	decathlon
-DEFSEC	definedge
 DHANBK	dhanlaxmi_bank
-DKKAGZ	definedge
 DOMINO	dominos
 DOPBNK	india_post
 DOPCBS	india_post
@@ -415,7 +404,6 @@ DTDCWS	dtdc
 Domino	dominos
 ECVOPS	experian
 EGYFTR	gyftr
-ELITO	amaron
 ENDRIF	flipkart
 EPFGMS	epfo
 EPFOHO	epfo
@@ -470,15 +458,12 @@ GetDis	tradeindia
 HDFCBK	hdfc_bank
 HDFCBN	hdfc_bank
 HDFCBk	hdfc_bank
-HDFCGI	hdfc_ergo
 HDFCIT	hdfc_bank
 HDFCMF	hdfc_mf
 HDFSIF	hdfc_mf
 HDFTST	hdfc_bank
 HEQUBO	qubo
-HGICSR	hdfc_ergo
 HLTHCE	portea
-HMWSSB	hmwssb
 HOTSTR	jiohotstar
 HPPURE	zomato
 HSBCGC	hsbc
@@ -654,10 +639,8 @@ KVBOTP	kvb
 KVBUPI	kvb
 LEGLTY	leegality
 LENSKT	lenskart
-LIBGEN	liberty_insurance
 LICIND	lic
 LNKART	lenskart
-LNKRTA	mufg_intime
 LNSKRT	lenskart
 LPAYTM	paytm
 LYFHLP	jio
@@ -695,10 +678,7 @@ MMTBIZ	makemytrip
 MMTRIP	makemytrip
 MSHOTP	meesho
 MSHPLL	meesho
-MUFGIN	mufg_intime
 MYCLIQ	tata_cliq
-MYDSBL	definedge
-MYDSEC	definedge
 MYGFTR	gyftr
 MYNRET	myntra
 MYNTRA	myntra
@@ -813,7 +793,6 @@ POLBAZ	policybazaar
 POLBNK	policybazaar
 PORTEA	portea
 PORTER	porter
-POWRZN	amaron
 PPBBCM	paytm
 PPFAMF	ppfas
 PPFASC	ppfas
@@ -826,7 +805,6 @@ PYTMBK	paytm
 PYTMHR	paytm
 PYTMIT	paytm
 PYTMPS	paytm
-PZCARE	amaron
 PayTMB	paytm
 PaytMB	paytm
 Pluxee	pluxee
@@ -948,7 +926,6 @@ TATLUX	tata_cliq
 TATNEU	tata_neu
 TATSSS	tata_cliq
 TATUNI	tata_cliq
-TBZORG	tbz
 TCIAM	cibil
 TCSHRC	portea
 THNKYU	portea
@@ -976,8 +953,6 @@ UCOBNK	uco_bank
 UCOPPC	uco_bank
 UCORWD	uco_bank
 UCOTXN	uco_bank
-UIICHO	united_india_insurance
-UIICLT	united_india_insurance
 UJJCMS	ujjivan_bank
 UJJIVN	ujjivan_bank
 UJJVPL	ujjivan_bank
@@ -1090,7 +1065,6 @@ zeptoc	zepto
 ~101033	bobcard
 ~101MKT	kotak
 ~106107	utkarsh_bank
-~106234	hdfc_ergo
 ~110111	canara_bank
 ~110197	paytm
 ~110461	paytm
@@ -1250,7 +1224,6 @@ zeptoc	zepto
 ~ALYTER	alyte
 ~ALYTEV	alyte
 ~ALYTEX	alyte
-~AMARON	amaron
 ~AMPCIR	experian
 ~AMPEX	experian
 ~AMPEXP	experian
@@ -1282,13 +1255,6 @@ zeptoc	zepto
 ~APWELL	apollo247
 ~AQALEN	lenskart
 ~AQUALS	lenskart
-~ARBACS	amaron
-~ARBPOD	amaron
-~ARCALL	amaron
-~ARCARE	amaron
-~ARERTL	amaron
-~ARGPOD	amaron
-~ARMAPP	amaron
 ~ARWAPB	airtel
 ~ARWDTH	airtel
 ~ARWHRD	airtel
@@ -1462,10 +1428,8 @@ zeptoc	zepto
 ~DCBANK	dcb_bank
 ~DCBBNK	dcb_bank
 ~DCTHLN	decathlon
-~DEFSEC	definedge
 ~DEZERV	dezerv
 ~DHANBK	dhanlaxmi_bank
-~DKKAGZ	definedge
 ~DOMINO	dominos
 ~DOPBNK	india_post
 ~DOPCBS	india_post
@@ -1490,7 +1454,6 @@ zeptoc	zepto
 ~EATBYM	flipkart
 ~ECVOPS	experian
 ~EGYFTR	gyftr
-~ELITO	amaron
 ~ENDRIF	flipkart
 ~EPFGMS	epfo
 ~EPFOHO	epfo
@@ -1544,15 +1507,12 @@ zeptoc	zepto
 ~GYFTRS	gyftr
 ~HDFCBK	hdfc_bank
 ~HDFCBN	hdfc_bank
-~HDFCGI	hdfc_ergo
 ~HDFCIT	hdfc_bank
 ~HDFCMF	hdfc_mf
 ~HDFSIF	hdfc_mf
 ~HDFTST	hdfc_bank
 ~HEQUBO	qubo
-~HGICSR	hdfc_ergo
 ~HLTHCE	portea
-~HMWSSB	hmwssb
 ~HOTSTR	jiohotstar
 ~HPPURE	zomato
 ~HRQUBO	qubo
@@ -1728,10 +1688,8 @@ zeptoc	zepto
 ~KVBUPI	kvb
 ~LEGLTY	leegality
 ~LENSKT	lenskart
-~LIBGEN	liberty_insurance
 ~LICIND	lic
 ~LNKART	lenskart
-~LNKRTA	mufg_intime
 ~LNSKRT	lenskart
 ~LPAYTM	paytm
 ~LYFHLP	jio
@@ -1768,10 +1726,7 @@ zeptoc	zepto
 ~MMTRIP	makemytrip
 ~MSHOTP	meesho
 ~MSHPLL	meesho
-~MUFGIN	mufg_intime
 ~MYCLIQ	tata_cliq
-~MYDSBL	definedge
-~MYDSEC	definedge
 ~MYGFTR	gyftr
 ~MYNRET	myntra
 ~MYNTRA	myntra
@@ -1880,7 +1835,6 @@ zeptoc	zepto
 ~POLBNK	policybazaar
 ~PORTEA	portea
 ~PORTER	porter
-~POWRZN	amaron
 ~PPBBCM	paytm
 ~PPFAMF	ppfas
 ~PPFASC	ppfas
@@ -1893,7 +1847,6 @@ zeptoc	zepto
 ~PYTMHR	paytm
 ~PYTMIT	paytm
 ~PYTMPS	paytm
-~PZCARE	amaron
 ~QUBO	qubo
 ~QUBOIN	qubo
 ~QUBOM	qubo
@@ -2008,7 +1961,6 @@ zeptoc	zepto
 ~TATNEU	tata_neu
 ~TATSSS	tata_cliq
 ~TATUNI	tata_cliq
-~TBZORG	tbz
 ~TCIAM	cibil
 ~TCSHRC	portea
 ~TESTER	icici_lombard
@@ -2038,8 +1990,6 @@ zeptoc	zepto
 ~UCOPPC	uco_bank
 ~UCORWD	uco_bank
 ~UCOTXN	uco_bank
-~UIICHO	united_india_insurance
-~UIICLT	united_india_insurance
 ~UJJCMS	ujjivan_bank
 ~UJJIVN	ujjivan_bank
 ~UJJVPL	ujjivan_bank

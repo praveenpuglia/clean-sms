@@ -94,7 +94,6 @@
     { "id": "nse", "name": "NSE", "domain": "nseindia.com", "play": "com.nse.nseindia", "owners": ["National Stock Exchange of India Limited"] },
     { "id": "bse", "name": "BSE", "domain": "bseindia.com", "play": "com.cazaayan.bse.mobile", "owners": ["BSE LIMITED"] },
     { "id": "icici_lombard", "name": "ICICI Lombard", "domain": "icicilombard.com", "owners": ["ICICI Lombard General Insurance Company Limited"] },
-    { "id": "united_india_insurance", "name": "United India Insurance", "domain": "uiic.co.in", "owners": ["UNITED INDIA INSURANCE COMPANY LIMITED"] },
     { "id": "sbi_mf", "name": "SBI Mutual Fund", "domain": "sbimf.com", "owners": ["SBI FUNDS MANAGEMENT PRIVATE LIMITED"] },
     { "id": "sleep_company", "name": "The Sleep Company", "domain": "thesleepcompany.in", "owners": ["Comfort Grid Technologies Private Limited"] },
     { "id": "royal_sundaram", "name": "Royal Sundaram", "domain": "royalsundaram.in", "play": "com.rs.ilounge", "owners": ["ROYALSUNDARAM GENERAL INSURANCE CO LTD"] },
@@ -121,8 +120,6 @@
     { "id": "kfintech", "name": "KFintech", "domain": "kfintech.com", "owners": ["KFIN TECHNOLOGIES LIMITED"] },
     { "id": "kotak_mf", "name": "Kotak Mutual Fund", "domain": "kotakmf.com", "play": "com.godbtech.kotakmf", "owners": ["Kotak Mahindra Asset Management Company Limited"] },
     { "id": "apollo_pharmacy", "name": "Apollo Pharmacy", "domain": "apollopharmacy.in", "owners": ["APOLLO PHARMACIES LIMITED"] },
-    { "id": "hdfc_ergo", "name": "HDFC ERGO", "domain": "hdfcergo.com", "owners": ["HDFC ERGO GENERAL INSURANCE COMPANY LIMITED"] },
-    { "id": "tbz", "name": "TBZ - The Original", "domain": "tbztheoriginal.com", "owners": ["tribhovandas bhimji zaveri ltd"] },
     { "id": "volkswagen", "name": "Volkswagen India", "domain": "volkswagen.co.in", "owners": ["SKODA AUTO VOLKSWAGEN INDIA PRIVATE LIMITED"], "headers": ["VWCARE", "VWCEXP", "VWCRM", "VWGSIT", "VWIACS", "VWQLIS", "VWSALE", "VWSERV", "VWSFDC"] },
     { "id": "utkarsh_bank", "name": "Utkarsh Small Finance Bank", "domain": "utkarsh.bank", "owners": ["Utkarsh Small Finance Bank Ltd"] },
     { "id": "vijay_sales", "name": "Vijay Sales", "domain": "vijaysales.com", "play": "com.vijaysales.www", "owners": ["VIJAY SALES (INDIA) PRIVATE LIMITED"] },
@@ -136,8 +133,7 @@
     { "id": "one360", "name": "360 ONE", "domain": "360.one", "owners": ["360 ONE Mutual Fund"] },
     { "id": "plum", "name": "Plum", "domain": "plumhq.com", "play": "com.plumhq.employee.production", "owners": ["PLUM BENEFITS PRIVATE LIMITED"] },
     { "id": "leegality", "name": "Leegality", "domain": "leegality.com", "owners": ["GREY SWIFT PRIVATE LIMITED"] },
-    { "id": "liberty_insurance", "name": "Liberty General Insurance", "domain": "libertyinsurance.in", "owners": ["Liberty General Insurance Limited"] },
-    { "id": "printo", "name": "Printo", "domain": "printo.in", "owners": ["PRINTO DOCUMENT SERVICES PRIVATE LTD"] },
+    { "id": "printo", "name": "Printo", "domain": "printo.in", "play": "in.printo.photobook", "owners": ["PRINTO DOCUMENT SERVICES PRIVATE LTD"] },
     { "id": "nimbuspost", "name": "NimbusPost", "domain": "nimbuspost.com", "play": "com.nimbuspost.app", "owners": ["Nimbuspost Private limited"] },
     { "id": "clove_dental", "name": "Clove Dental", "domain": "clovedental.in", "owners": ["STAR DENTAL CENTRE PRIVATE LIMITED"] },
     { "id": "zerodha", "name": "Zerodha", "domain": "zerodha.com", "play": "com.zerodha.kite3", "owners": ["ZERODHA BROKING LIMITED"] },
@@ -147,10 +143,7 @@
     { "id": "xoxoday", "name": "Xoxoday", "domain": "xoxoday.com", "owners": ["Nreach Online Services Pvt. Ltd."] },
     { "id": "cleartrip", "name": "Cleartrip", "domain": "cleartrip.com", "play": "com.cleartrip.android", "owners": ["CLEARTRIP PRIVATE LIMITED"] },
     { "id": "bolt_earth", "name": "Bolt.Earth", "domain": "bolt.earth", "play": "com.revos.bolt.android", "owners": ["UJOY TECHNOLOGY PRIVATE LIMITED"] },
-    { "id": "definedge", "name": "Definedge", "domain": "definedgesecurities.com", "owners": ["DEFINEDGE SECURITIES BROKING PVT LTD"] },
     { "id": "koskii", "name": "Koskii", "domain": "koskii.com", "play": "com.coffye.pbqzng", "owners": ["Akya Retail Private Limited"] },
-    { "id": "mufg_intime", "name": "MUFG Intime", "domain": "in.mpms.mufg.com", "owners": ["MUFG INTIME INDIA PRIVATE LIMITED"] },
-    { "id": "amaron", "name": "Amaron", "domain": "amaron.com", "owners": ["Amara Raja Energy and Mobility Limited"] },
     { "id": "tradeindia", "name": "TradeIndia", "domain": "tradeindia.com", "play": "com.tradeindia.apps.timessenger", "owners": ["INFOCOM NETWORK PRIVATE LIMITED"] },
     { "id": "orange_health", "name": "Orange Health Labs", "domain": "orangehealth.in", "play": "in.orangehealth.patient", "owners": ["Orchard Healthcare Pvt Ltd"] },
     { "id": "onsitego", "name": "Onsitego", "domain": "onsitego.com", "play": "com.onsitego.consumer", "owners": ["ONSITE ELECTRO SERVICES PRIVATE LIMITED"] },
@@ -164,7 +157,6 @@
     { "id": "jiohotstar", "name": "JioHotstar", "domain": "hotstar.com", "play": "in.startv.hotstar", "owners": ["STAR INDIA PRIVATE LIMITED"], "headers": ["HOTSTR", "JIOHTC", "JIOHTH", "JIOHTR", "JIOHTT", "JIOSTC", "JIOSTT"] },
     { "id": "cinepolis", "name": "Cinepolis India", "domain": "cinepolisindia.com", "play": "com.ia.cinepolis.india", "owners": ["Cinepolis India Pvt Ltd"] },
     { "id": "juspay", "name": "Juspay", "domain": "juspay.in", "owners": ["JUSPAY TECHNOLOGIES PRIVATE LIMITED"] },
-    { "id": "wealth_first", "name": "Wealth First", "domain": "wealthfirst.co.in", "owners": ["wealth first portfolio managers limited"] },
-    { "id": "hmwssb", "name": "HMWSSB", "domain": "hyderabadwater.gov.in", "owners": ["HYDERABAD METROPOLITAN WATER SUPPLY AND SEWERAGE BOARD"] }
+    { "id": "wealth_first", "name": "Wealth First", "domain": "wealthfirst.co.in", "owners": ["wealth first portfolio managers limited"] }
   ]
 }
