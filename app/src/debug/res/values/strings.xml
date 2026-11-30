@@ -1,8 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Clean SMS Debug</string>
     <string name="settings_debug">Debug</string>
     <string name="settings_test_random_otp">Test Random OTP</string>
     <string name="settings_test_random_message">Test Random Message</string>
     <string name="settings_test_random_message_sent">Sent from %1$s. Check the notification shade</string>
     <string name="settings_test_random_otp_type">Type: %1$s</string>
+    <string name="settings_check_highlights">Check Highlights parser</string>
+    <string name="highlights_check_title">Highlights parser check</string>
+    <string name="highlights_check_loading">Reading bank messages…</string>
+    <string name="highlights_check_read">%1$d bank messages from %2$d banks</string>
+    <string name="highlights_check_legend">Per bank: transactions / unrecognised / ignored. Tap a message to open it.</string>
+    <string name="highlights_check_unrecognised">Unrecognised</string>
+    <string name="highlights_check_transactions">Transactions</string>
+    <string name="highlights_check_ignored">Ignored</string>
+    <string name="settings_training_export">Export bank templates for training</string>
+    <string name="training_title">Bank templates for training</string>
+    <string name="training_loading">Finding the templates in your bank messages…</string>
+    <string name="training_summary">%1$d bank messages share %2$d templates. Only each template\'s fixed wording is exported, with slots like {amount} and {counterparty} in place of the values. In the %3$d templates seen fewer than 3 times, unusual words are hidden automatically.</string>
+    <string name="training_words_title">1. Hide anything personal</string>
+    <string name="training_words_help">These words appear in templates but aren\'t common banking words. Tap any that are about you: your name, email, address, employer. Your profile name is already hidden. Everything else is fine to leave.</string>
+    <string name="training_word">%1$s ×%2$d</string>
+    <string name="training_export">2. Export (%1$d words hidden)</string>
+    <string name="training_saved">Saved to %1$s. Tell Claude it\'s ready.</string>
+    <string name="training_preview">Templates as they\'ll be exported</string>
+    <string name="training_template_meta">%1$s · %2$s · ×%3$d</string>
 </resources>

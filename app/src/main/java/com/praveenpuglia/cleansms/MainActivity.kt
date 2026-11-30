@@ -29,6 +29,17 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import android.provider.ContactsContract
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.praveenpuglia.cleansms.highlights.HighlightsViewModel
+import com.praveenpuglia.cleansms.ui.MainNavigationBar
+import com.praveenpuglia.cleansms.ui.MainTab
+import com.praveenpuglia.cleansms.ui.highlights.HighlightsScreen
 import com.praveenpuglia.cleansms.ui.inbox.InboxScreen
 import com.praveenpuglia.cleansms.ui.onboarding.OnboardingScreen
 import com.praveenpuglia.cleansms.ui.onboarding.OnboardingUiState
@@ -40,7 +51,12 @@ import kotlinx.coroutines.withContext
 class MainActivity : AppCompatActivity() {
     private val observerHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val inbox: InboxViewModel by viewModels()
-    private val reloadFromObserver = Runnable { inbox.reload() }
+    private val highlights: HighlightsViewModel by viewModels()
+    private var mainTab by mutableStateOf(MainTab.MESSAGES)
+    private val reloadFromObserver = Runnable {
+        inbox.reload()
+        if (mainTab == MainTab.HIGHLIGHTS) highlights.reload()
+    }
     // Reload while visible when SMS change (incoming, other apps, our own writes); debounced.
     private val smsObserver = object : ContentObserver(observerHandler) {
         override fun onChange(selfChange: Boolean) {
@@ -90,51 +106,7 @@ class MainActivity : AppCompatActivity() {
                         onContinue = ::completeOnboarding,
                     )
                 } else {
-                    InboxScreen(
-                        pages = inbox.pages,
-                        selectedPageIndex = inbox.selectedPageIndex,
-                        scrollToTopRequest = inbox.scrollToTopRequest,
-                        allThreads = inbox.allThreads,
-                        otpMessages = inbox.otpMessages,
-                        allItems = inbox.allTabItems,
-                        starredItems = inbox.starredItems,
-                        searchResults = inbox.searchResults,
-                        searchMode = inbox.searchMode,
-                        searchQuery = inbox.searchQuery,
-                        unreadOnly = inbox.unreadOnly,
-                        selectionMode = inbox.selectionMode,
-                        selectedThreadIds = inbox.selectedThreadIds,
-                        selectedMessageIds = inbox.selectedMessageIds,
-                        promoMuted = promoMuted,
-                        permissionRequired = permissionRequired,
-                        showDeleteDialog = inbox.showDeleteDialog,
-                        onPageSelected = inbox::selectPage,
-                        onSearchModeChange = { enabled -> if (enabled) inbox.enterSearchMode() else inbox.exitSearchMode() },
-                        onSearchQueryChange = inbox::updateSearchQuery,
-                        onUnreadOnlyChange = inbox::setUnreadFilter,
-                        onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
-                        onOpenSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
-                        onNewMessage = { startActivity(Intent(this, NewMessageActivity::class.java)) },
-                        onThreadClick = ::handleThreadClick,
-                        onThreadAvatarClick = ::handleThreadAvatarClick,
-                        onThreadLongClick = inbox::startThreadSelection,
-                        onOtpClick = ::handleOtpClick,
-                        onOtpAvatarClick = ::handleOtpAvatarClick,
-                        onOtpLongClick = inbox::startOtpSelection,
-                        onCopyOtp = ::copyOtp,
-                        onMessageClick = ::handleSearchResultClick,
-                        onSelectAll = inbox::toggleSelectAll,
-                        onMarkAsRead = inbox::markSelectionAsRead,
-                        onDeleteRequest = inbox::confirmDeleteSelection,
-                        onDeleteConfirm = inbox::performDeletion,
-                        onDeleteDismiss = { inbox.showDeleteDialog = false },
-                        onReorderPages = inbox::reorderPages,
-                        showTabReorderHint = showTabReorderHint,
-                        onTabReorderHintSeen = {
-                            showTabReorderHint = false
-                            AppSettings.setTabReorderHintSeen(this)
-                        },
-                    )
+                    MainContent()
                 }
             }
         }
@@ -144,6 +116,7 @@ class MainActivity : AppCompatActivity() {
                 when {
                     inbox.searchMode -> inbox.exitSearchMode()
                     inbox.selectionMode -> inbox.exitSelectionMode()
+                    mainTab != MainTab.MESSAGES -> mainTab = MainTab.MESSAGES
                     else -> {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
@@ -168,6 +141,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (hasReadPermission()) {
             inbox.reload()
+            if (mainTab == MainTab.HIGHLIGHTS) highlights.reload()
         }
         promoMuted = !AppSettings.getPromoNotificationsEnabled(this)
         showTabReorderHint = !AppSettings.getTabReorderHintSeen(this)
@@ -247,6 +221,83 @@ class MainActivity : AppCompatActivity() {
             showInstructionsUi()
             ActivityCompat.requestPermissions(this, requestedPermissions, PERMISSION_REQUEST_CODE)
         }
+    }
+
+    @Composable
+    private fun MainContent() {
+        Scaffold(
+            contentWindowInsets = WindowInsets(0),
+            bottomBar = {
+                if (!inbox.searchMode && !inbox.selectionMode) MainNavigationBar(mainTab, ::selectTab)
+            },
+        ) { padding ->
+            // The bar's height is consumed here, so the screens' systemBarsPadding doesn't add it again
+            Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+                when (mainTab) {
+                    MainTab.MESSAGES -> Inbox()
+                    MainTab.HIGHLIGHTS -> HighlightsScreen(
+                        entries = highlights.entries,
+                        loadFailed = highlights.loadFailed,
+                        onOpenMoney = { startActivity(Intent(this@MainActivity, MoneyActivity::class.java)) },
+                        onOpenEntry = { highlights.openSource(it, ::startActivity) },
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Inbox() {
+        InboxScreen(
+            pages = inbox.pages,
+            selectedPageIndex = inbox.selectedPageIndex,
+            scrollToTopRequest = inbox.scrollToTopRequest,
+            allThreads = inbox.allThreads,
+            otpMessages = inbox.otpMessages,
+            allItems = inbox.allTabItems,
+            starredItems = inbox.starredItems,
+            searchResults = inbox.searchResults,
+            searchMode = inbox.searchMode,
+            searchQuery = inbox.searchQuery,
+            unreadOnly = inbox.unreadOnly,
+            selectionMode = inbox.selectionMode,
+            selectedThreadIds = inbox.selectedThreadIds,
+            selectedMessageIds = inbox.selectedMessageIds,
+            promoMuted = promoMuted,
+            permissionRequired = permissionRequired,
+            showDeleteDialog = inbox.showDeleteDialog,
+            onPageSelected = inbox::selectPage,
+            onSearchModeChange = { enabled -> if (enabled) inbox.enterSearchMode() else inbox.exitSearchMode() },
+            onSearchQueryChange = inbox::updateSearchQuery,
+            onUnreadOnlyChange = inbox::setUnreadFilter,
+            onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
+            onOpenSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
+            onNewMessage = { startActivity(Intent(this, NewMessageActivity::class.java)) },
+            onThreadClick = ::handleThreadClick,
+            onThreadAvatarClick = ::handleThreadAvatarClick,
+            onThreadLongClick = inbox::startThreadSelection,
+            onOtpClick = ::handleOtpClick,
+            onOtpAvatarClick = ::handleOtpAvatarClick,
+            onOtpLongClick = inbox::startOtpSelection,
+            onCopyOtp = ::copyOtp,
+            onMessageClick = ::handleSearchResultClick,
+            onSelectAll = inbox::toggleSelectAll,
+            onMarkAsRead = inbox::markSelectionAsRead,
+            onDeleteRequest = inbox::confirmDeleteSelection,
+            onDeleteConfirm = inbox::performDeletion,
+            onDeleteDismiss = { inbox.showDeleteDialog = false },
+            onReorderPages = inbox::reorderPages,
+            showTabReorderHint = showTabReorderHint,
+            onTabReorderHintSeen = {
+                showTabReorderHint = false
+                AppSettings.setTabReorderHintSeen(this)
+            },
+        )
+    }
+
+    private fun selectTab(tab: MainTab) {
+        mainTab = tab
+        if (tab == MainTab.HIGHLIGHTS && hasReadPermission()) highlights.reload()
     }
 
     private fun showThreadsUi() {

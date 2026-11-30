@@ -1,0 +1,116 @@
+package com.praveenpuglia.cleansms
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.provider.Telephony
+import android.util.Log
+import com.praveenpuglia.cleansms.highlights.MoneyLedger
+import com.praveenpuglia.cleansms.highlights.MoneyParse
+import com.praveenpuglia.cleansms.highlights.MoneyParser
+import com.praveenpuglia.cleansms.highlights.MoneySenders
+import com.praveenpuglia.cleansms.training.TemplateExport
+import java.io.File
+
+/**
+ * Debug builds only. Writes the *shape* of bank alerts the parser gets wrong, so formats can be fixed
+ * without anyone reading the messages: every word outside a fixed banking vocabulary becomes "Xxxx"
+ * and every digit becomes 9 (the account tail the parser picked shows as <tail>).
+ *
+ *   adb shell am broadcast -p com.praveenpuglia.cleansms.debug -a com.praveenpuglia.cleansms.DEBUG_HIGHLIGHTS_DUMP --es bank hsbc
+ *   adb shell cat /sdcard/Android/data/com.praveenpuglia.cleansms.debug/files/highlights-templates.txt
+ */
+class DebugHighlightsDumpReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ACTION) return
+        val bank = intent.getStringExtra("bank")?.lowercase()
+        val pending = goAsync()
+        Thread {
+            try {
+                val file = File(context.getExternalFilesDir(null), "highlights-templates.txt")
+                file.writeText(summary(context) + "\n" + accounts(context) + "\n\n" + dump(context, bank))
+                Log.i(TAG, "Wrote ${file.path}")
+            } catch (e: SecurityException) {
+                Log.w(TAG, "No SMS permission")
+            } finally {
+                pending.finish()
+            }
+        }.start()
+    }
+
+    /** How every bank alert parsed: transaction, ignored or unrecognised, with reasons. No message text. */
+    private fun summary(context: Context): String {
+        val outcomes = mutableListOf<String>()
+        context.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY), null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                MoneySenders.institutionFor(context, c.getString(0) ?: continue) ?: continue
+                outcomes += when (val p = MoneyParser.parse(c.getString(1) ?: continue)) {
+                    is MoneyParse.Transaction -> "transaction"
+                    is MoneyParse.Ignored -> "ignored ${p.reason.name.lowercase()}"
+                    is MoneyParse.Unrecognised -> "unrecognised ${p.reason.name.lowercase()}"
+                }
+            }
+        }
+        return outcomes.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.joinToString("\n") { "[summary] ${it.key} ×${it.value}" }
+    }
+
+    /** The account filter pills Money would show: bank, card or account, last digits, how many entries. */
+    private fun accounts(context: Context): String = MoneyLedger.load(context)
+        .groupingBy { "${it.institution.id} ${it.txn.instrument} ••${it.txn.accountTail}" }.eachCount()
+        .entries.sortedBy { it.key }.joinToString("\n") { "[accounts] ${it.key} ×${it.value}" }
+
+    private fun dump(context: Context, bank: String?): String {
+        val lines = mutableListOf<String>()
+        context.contentResolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY),
+            null, null, null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val address = c.getString(0) ?: continue
+                val institution = MoneySenders.institutionFor(context, address) ?: continue
+                val body = c.getString(1) ?: continue
+                val parsed = MoneyParser.parse(body)
+                val txn = (parsed as? MoneyParse.Transaction)?.txn
+                val junkName = txn?.counterparty?.let { name -> words.findAll(name).all { it.value.lowercase() in TemplateExport.VOCABULARY } } == true
+                val section = when {
+                    bank != null && institution.id.contains(bank) -> "${institution.id} all"
+                    junkName -> "counterparty is only common words"
+                    txn != null && txn.counterparty == null -> "no counterparty ${txn.direction}"
+                    else -> continue
+                }
+                val result = when (parsed) {
+                    is MoneyParse.Transaction -> with(parsed.txn) {
+                        "$direction $instrument ••$accountTail who=${counterparty?.let(::redact)} ${channel ?: ""}${if (cardBillPayment) " bill" else ""}"
+                    }
+                    is MoneyParse.Ignored -> "ignored ${parsed.reason}"
+                    is MoneyParse.Unrecognised -> "unrecognised ${parsed.reason}"
+                }
+                lines += "[$section] ${institution.id} | $result\n    ${redact(body, txn?.accountTail)}"
+            }
+        }
+        return lines.groupingBy { it }.eachCount().entries
+            .sortedWith(compareBy({ it.key.substringBefore(']') }, { -it.value }))
+            .joinToString("\n") { "${it.value}× ${it.key}" }
+    }
+
+    private val tokens = Regex("""[A-Za-z]+|\d+""")
+    private val words = Regex("""[A-Za-z]+""")
+
+    private fun redact(text: String, tail: String? = null): String = tokens.replace(text.replace('\n', '⏎')) { m ->
+        val t = m.value
+        when {
+            t[0].isDigit() && tail != null && t.endsWith(tail.takeLast(minOf(3, t.length))) && t.length <= 6 -> "<tail:${"9".repeat(t.length)}>"
+            t[0].isDigit() -> "9".repeat(t.length)
+            t.lowercase() in TemplateExport.VOCABULARY -> t
+            t[0].isUpperCase() -> "X" + "x".repeat((t.length - 1).coerceAtMost(3))
+            else -> "x".repeat(t.length.coerceAtMost(4))
+        }
+    }
+
+    private companion object {
+        const val TAG = "HighlightsDump"
+        const val ACTION = "com.praveenpuglia.cleansms.DEBUG_HIGHLIGHTS_DUMP"
+
+    }
+}
