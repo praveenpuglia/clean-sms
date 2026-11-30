@@ -90,12 +90,12 @@
     <string name="settings_version">Version</string>
     <string name="settings_terms">Terms &amp; Conditions</string>
     <string name="settings_privacy">Privacy Policy</string>
-    <!-- Highlights (beta) -->
+    <!-- Highlights (experimental) -->
     <string name="nav_messages">Messages</string>
     <string name="nav_highlights">Highlights</string>
-    <string name="highlights_beta">Beta</string>
+    <string name="highlights_experimental">Experimental</string>
     <string name="highlights_title">Highlights</string>
-    <string name="highlights_note">Read from messages on this phone. Nothing leaves it. Highlights is in beta: tap any entry to check it against the message.</string>
+    <string name="highlights_note">Read from messages on this phone. Nothing leaves it. Highlights is experimental: tap any entry to check it against the message.</string>
     <string name="highlights_loading">Reading bank messages…</string>
     <string name="highlights_load_failed">Highlights aren’t available. Check that Clean SMS can read your messages.</string>
     <string name="highlights_money">Money</string>

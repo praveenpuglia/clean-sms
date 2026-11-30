@@ -28,7 +28,7 @@ fun MainNavigationBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
             selected = selected == MainTab.HIGHLIGHTS,
             onClick = { onSelect(MainTab.HIGHLIGHTS) },
             icon = {
-                BadgedBox(badge = { Badge { Text(stringResource(R.string.highlights_beta)) } }) {
+                BadgedBox(badge = { Badge { Text(stringResource(R.string.highlights_experimental)) } }) {
                     Icon(
                         painterResource(if (selected == MainTab.HIGHLIGHTS) R.drawable.ic_lightbulb_filled else R.drawable.ic_lightbulb),
                         contentDescription = null,

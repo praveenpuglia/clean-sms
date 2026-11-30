@@ -84,7 +84,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The Highlights tab: what the parser read from this phone's messages, marked beta throughout. */
+/** The Highlights tab: what the parser read from this phone's messages, marked experimental throughout. */
 @Composable
 fun HighlightsScreen(
     entries: List<MoneyEntry>?,
@@ -115,7 +115,7 @@ private fun Header() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.highlights_title), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            BetaLabel()
+            ExperimentalLabel()
         }
         Text(
             stringResource(R.string.highlights_note),
@@ -126,13 +126,13 @@ private fun Header() {
 }
 
 @Composable
-private fun BetaLabel() {
+private fun ExperimentalLabel() {
     Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         shape = MaterialTheme.shapes.small,
     ) {
-        Text(stringResource(R.string.highlights_beta), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+        Text(stringResource(R.string.highlights_experimental), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
     }
 }
 
@@ -385,7 +385,7 @@ fun MoneyScreen(
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.settings_back))
                 }
                 Text(stringResource(R.string.highlights_money), fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
-                Box(Modifier.padding(start = 8.dp).weight(1f)) { BetaLabel() }
+                Box(Modifier.padding(start = 8.dp).weight(1f)) { ExperimentalLabel() }
                 if (entries != null) {
                     IconButton(onClick = { filtering = true }) {
                         BadgedBox(badge = { if (filtered) Badge() }) {
