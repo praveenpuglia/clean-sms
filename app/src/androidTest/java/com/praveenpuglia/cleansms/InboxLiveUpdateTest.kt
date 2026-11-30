@@ -111,7 +111,7 @@ class InboxLiveUpdateTest {
 
     @Test
     fun readerScrolledDownIsNotYankedToTopByANewMessage() {
-        shell("am broadcast -n ${context.packageName}/.DebugSeedReceiver -a com.praveenpuglia.cleansms.DEBUG_SEED")
+        shell("am broadcast -n ${context.packageName}/com.praveenpuglia.cleansms.DebugSeedReceiver -a com.praveenpuglia.cleansms.DEBUG_SEED")
         val deadline = SystemClock.uptimeMillis() + 10_000
         while (otpIdsNewestFirst().size <= 12 && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(200)
         ActivityScenario.launch(MainActivity::class.java).use {

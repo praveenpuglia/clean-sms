@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -255,7 +256,8 @@ class PhaseZeroUiRegressionTest {
             composeRule.onNodeWithTag(MainInboxTestTags.SEARCH_INPUT).performTextReplacement("RATNADEEP")
             composeRule.onNodeWithTag(MainInboxTestTags.CLEAR_SEARCH).assertIsDisplayed()
             composeRule.onNodeWithContentDescription("Close search").performClick()
-            composeRule.onNodeWithText("Messages").assertIsDisplayed()
+            // The screen title; the bottom navigation bar's tab is also labelled "Messages"
+            composeRule.onAllNodesWithText("Messages").onFirst().assertIsDisplayed()
         }
 
         val intent = Intent(context, ThreadDetailActivity::class.java).apply {
@@ -347,7 +349,7 @@ class PhaseZeroUiRegressionTest {
     fun performanceSeedHonorsMessageAndThreadCounts() {
         ensureSetUpAsDefault()
         shell(
-            "am broadcast -n $packageName/.DebugSeedReceiver " +
+            "am broadcast -n $packageName/com.praveenpuglia.cleansms.DebugSeedReceiver " +
                 "-a com.praveenpuglia.cleansms.DEBUG_SEED --ei count 120"
         )
 
@@ -370,7 +372,7 @@ class PhaseZeroUiRegressionTest {
         prefs.edit().putBoolean("onboarding_completed", true).commit()
         shell("pm grant $packageName android.permission.WRITE_CONTACTS")
         shell(
-            "am broadcast -n $packageName/.DebugSeedReceiver " +
+            "am broadcast -n $packageName/com.praveenpuglia.cleansms.DebugSeedReceiver " +
                 "-a com.praveenpuglia.cleansms.DEBUG_SEED"
         )
     }

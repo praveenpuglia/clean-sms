@@ -28,7 +28,7 @@ class SeededInboxLogosTest {
         shell("dumpsys deviceidle whitelist +${context.packageName}")
         AppSettings.setOnboardingCompleted(context)
         AppSettings.setShowSenderLogos(context, true)
-        shell("am broadcast -n ${context.packageName}/.DebugSeedReceiver -a com.praveenpuglia.cleansms.DEBUG_SEED")
+        shell("am broadcast -n ${context.packageName}/com.praveenpuglia.cleansms.DebugSeedReceiver -a com.praveenpuglia.cleansms.DEBUG_SEED")
         val deadline = SystemClock.uptimeMillis() + 10_000
         while (!seeded() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(200)
     }
