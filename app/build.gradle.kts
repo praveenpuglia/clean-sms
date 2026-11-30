@@ -41,6 +41,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs next to the Play Store app (own package, "Clean SMS Debug", Android-badged icon),
+            // so testing on a phone never means uninstalling the stable version
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

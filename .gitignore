@@ -20,3 +20,4 @@ keystore.properties
 *.keystore
 
 skills-lock.json
+__pycache__/
