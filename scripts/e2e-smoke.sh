@@ -3,7 +3,7 @@
 # Covers what instrumented tests can't: SMS_DELIVER dispatch, goAsync, cold-start delivery.
 # Usage: scripts/e2e-smoke.sh   (requires a running emulator; installs the debug build)
 set -euo pipefail
-P=com.praveenpuglia.cleansms
+P=com.praveenpuglia.cleansms.debug
 fail() { echo "FAIL: $*"; exit 1; }
 
 ./gradlew -q installDebug

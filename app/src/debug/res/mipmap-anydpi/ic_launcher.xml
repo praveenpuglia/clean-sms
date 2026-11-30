@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds: the Clean SMS icon with an Android badge, to tell it apart from the Play Store app -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <background android:drawable="@mipmap/ic_launcher_background"/>
+  <foreground android:drawable="@drawable/ic_launcher_foreground_debug"/>
+  <monochrome android:drawable="@drawable/ic_launcher_monochrome_debug"/>
+</adaptive-icon>

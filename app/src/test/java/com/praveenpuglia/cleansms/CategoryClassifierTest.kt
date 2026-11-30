@@ -129,6 +129,9 @@ class CategoryClassifierTest {
             "Your login code for the Acme app is 471920 and its valid for next 10 minutes. Team Acme" to "471920",
             "5520 24 hrs is the authorization code for your card enrolment." to "5520",
             "582913 is the OTP for INR 2,499.00 txn at CITY MART on HDFC Bank card ending 4521. Do not share it with anyone." to "582913",
+            // A card's last digits right before a second "OTP" mention (user report, SBI Card shape)
+            "618204 is the OTP for Trxn. of INR 448.00 at CITY MART with your credit card ending 4521. OTP is valid for 10 mins. Do not share it with anyone - Acme Card" to "618204",
+            "Your OTP for Trxn. of INR 448.00 with your card ending in 4521 is 271840. OTP is valid for 10 mins." to "271840",
             "736104 is the OTP to link your demat account with the depository. Do not share your OTP with anyone." to "736104",
             "4821 is the OTP to verify your phone number on Acme app." to "4821",
             "Use OTP 640192 to access your online application for Acme Card. OTP is valid for 10 minutes." to "640192",
@@ -166,6 +169,7 @@ class CategoryClassifierTest {
             "A/c *8890 Debited for Rs:1,999.00 on 05-10-2026 by Mob Bk. Never share OTP/PIN. -Acme Bank",
             "Rs.780.00 transferred from A/c ...6612 to VPA asha.m@acme. Do not share OTP with anyone.",
             "Card XX 4521 used for Rs.320 at CITY MART. Do not share OTP or CVV.",
+            "Your credit card ending 4521 was used at CITY MART. OTP is never asked by the bank.",
         ).forEach { message -> assertNull(message, CategoryClassifier.extractHighPrecisionOtp(message)) }
     }
 

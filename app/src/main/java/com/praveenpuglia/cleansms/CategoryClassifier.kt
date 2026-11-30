@@ -79,9 +79,15 @@ object CategoryClassifier {
         """(?i)(?:\b(?:never|not|don'?t|won'?t)\s+(?:ever\s+)?(?:share|ask(?:\s+(?:you\s+)?for)?|disclose|reveal|call\s+for)\s+(?:your\s+|the\s+|any\s+|an\s+)?(?:\w+\s*[,/]\s*)*)$"""
     )
 
-    // A number labelled as something other than an OTP ("Ref no 482913", "order 554120", "Train 12951")
+    // A number labelled as something other than an OTP ("Ref no 482913", "order 554120", "Train 12951",
+    // "card ending 4521")
     private val otherPurposeLabelRegex = Regex(
-        """(?i)\b(?:ref(?:erence)?|txn|transaction|order|a/?c|acct|account|card|policy|awb|pnr|train|trn|flight|booking|ticket|invoice|complaint|request|case|sr|id|utr|rrn)\.?\s*(?:no\.?|number|id|#)?\s*[:#.\-]?\s*$"""
+        """(?i)\b(?:ref(?:erence)?|txn|transaction|order|a/?c|acct|account|card|policy|awb|pnr|train|trn|flight|booking|ticket|invoice|complaint|request|case|sr|id|utr|rrn|ending(?:\s+(?:with|in))?)\.?\s*(?:no\.?|number|id|#)?\s*[:#.\-]?\s*$"""
+    )
+
+    // "618204 is the OTP for…", "4821 is your Acme login OTP": the message says which number is the code
+    private val codeIsOtpRegex = Regex(
+        """(?i)\b(\d{4,8})\s+is\s+(?:the\s+|your\s+)?(?:\w+\s+){0,2}?(?:otp|one[\s-]*time[\s-]*password)\b"""
     )
 
     // Mask characters right before digits: "*8890", "...6612", "XX 4521"
@@ -128,6 +134,12 @@ object CategoryClassifier {
             .filterNot { kw -> otpWarningPrefixRegex.containsMatchIn(body.substring(maxOf(0, kw.range.first - 40), kw.range.first)) }
             .toList()
         val otpKeywordMatch = keywordMatches.firstOrNull() ?: return null
+
+        // Stated outright, so it wins over a number that merely sits next to a later "OTP is valid…"
+        codeIsOtpRegex.find(body)?.let { match ->
+            val code = match.groupValues[1]
+            if (isValidOtpCode(body, match.range.first, code)) return code
+        }
 
         // First, try "is XXXX" pattern after keyword
         val afterKeyword = body.substring(minOf(otpKeywordMatch.range.last + 1, body.length))

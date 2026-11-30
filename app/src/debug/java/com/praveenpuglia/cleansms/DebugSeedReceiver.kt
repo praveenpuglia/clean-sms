@@ -19,7 +19,7 @@ import android.widget.Toast
  * covering all TRAI categories, OTP detection patterns, and edge cases.
  *
  * Trigger:
- *   adb shell am broadcast -a com.praveenpuglia.cleansms.DEBUG_SEED
+ *   adb shell am broadcast -p com.praveenpuglia.cleansms.debug -a com.praveenpuglia.cleansms.DEBUG_SEED
  * Optional extras:
  *   --ez clear true      // wipe previously-seeded test rows first (default: true)
  *   --ez seed false      // clear without inserting a new seed set

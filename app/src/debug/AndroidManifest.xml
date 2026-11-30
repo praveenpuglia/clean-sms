@@ -4,12 +4,22 @@
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
 
     <application>
+        <activity android:name=".HighlightsCheckActivity" android:exported="false" />
+        <activity android:name=".training.TrainingExportActivity" android:exported="false" />
         <receiver
             android:name=".DebugSeedReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.praveenpuglia.cleansms.DEBUG_SEED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".DebugHighlightsDumpReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.praveenpuglia.cleansms.DEBUG_HIGHLIGHTS_DUMP" />
             </intent-filter>
         </receiver>
     </application>

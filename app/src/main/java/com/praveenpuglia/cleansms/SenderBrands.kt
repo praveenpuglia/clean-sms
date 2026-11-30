@@ -15,7 +15,9 @@ object SenderBrands {
     private const val TAG = "SenderBrands"
     /** Fictional brands for store screenshots; only the debug build ships this file. */
     private const val DEMO_MAP = "sender_brands_demo.tsv"
-    private val traiHeader = Regex("^[A-Za-z]{2}-([A-Za-z0-9]{1,6})(?:-[A-Za-z])?$")
+    // "JD-HDFCBK-T": operator/circle, the registered header, then the TRAI suffix (P promotional,
+    // S service, T transactional, G government; older messages have none)
+    private val traiAddress = Regex("^[A-Za-z]{2}-([A-Za-z0-9]{1,6})(?:-([A-Za-z]))?$")
     @Volatile private var brandByHeader: Map<String, String>? = null
 
     /**
@@ -40,7 +42,11 @@ object SenderBrands {
     }
 
     /** Middle part of a TRAI address, case preserved: "VM-IndiGo-S" -> "IndiGo". */
-    fun headerOf(address: String): String? = traiHeader.matchEntire(address.trim())?.groupValues?.get(1)
+    fun headerOf(address: String): String? = traiAddress.matchEntire(address.trim())?.groupValues?.get(1)
+
+    /** The TRAI suffix of [address] in upper case ('S' for "VM-IndiGo-S"), or null when it has none. */
+    fun suffixOf(address: String): Char? =
+        traiAddress.matchEntire(address.trim())?.groupValues?.get(2)?.firstOrNull()?.uppercaseChar()
 
     @Synchronized
     private fun load(context: Context): Map<String, String> {
@@ -50,7 +56,8 @@ object SenderBrands {
         return map
     }
 
-    private fun read(context: Context, name: String, required: Boolean): Map<String, String> = try {
+    /** A generated two-column asset (`key<TAB>value`, `#` comments) as a map. */
+    internal fun read(context: Context, name: String, required: Boolean): Map<String, String> = try {
         context.assets.open(name).bufferedReader().useLines { lines ->
             lines.filter { it.isNotBlank() && !it.startsWith("#") }
                 .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] } }
