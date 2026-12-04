@@ -18,6 +18,7 @@ BRANDS = os.path.join(ROOT, 'data/brands.json')
 LOGOS = os.path.join(ROOT, 'app/src/main/res/drawable-nodpi')
 OUT = os.path.join(ROOT, 'app/src/main/assets/sender_brands.tsv')
 MONEY_OUT = os.path.join(ROOT, 'app/src/main/assets/money_senders.tsv')
+TRAVEL_OUT = os.path.join(ROOT, 'app/src/main/assets/travel_senders.tsv')
 
 
 def main():
@@ -89,6 +90,12 @@ def main():
     missing = sorted(set(money) - {b for _, b in money_exact})
     if missing:
         sys.exit(f"money brands with no headers: {missing}")
+
+    # Rail and travel companies whose booking messages Highlights reads ("travel": true)
+    travel = {b['id']: b['name'] for b in brands if b.get('travel')}
+    travel_exact, travel_fallback = header_map(set(travel))
+    write(TRAVEL_OUT, sorted((f"@{i}", n) for i, n in travel.items()) + travel_exact + travel_fallback)
+    print(f"{len(travel_exact)} travel headers (+{len(travel_fallback)} case-insensitive) -> {len(travel)} companies -> {os.path.relpath(TRAVEL_OUT, ROOT)}")
 
     per_brand = Counter(b for _, b in mapping)
     print(f"{len(mapping)} headers (+{len(fallback)} case-insensitive) -> {len(per_brand)} brands -> {os.path.relpath(OUT, ROOT)}")

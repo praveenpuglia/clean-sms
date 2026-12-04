@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /**
- * The money entries and bills, shared by every screen for the life of the process: each SMS is parsed once, and
+ * The money entries, bills and train trips, shared by every screen for the life of the process: each SMS is parsed once, and
  * a refresh only reads messages that arrived since. The last result stays on screen while it runs.
  * ponytail: memory only, so a cold start parses everything again; persist [parsed] if that gets slow.
  */
@@ -28,22 +28,27 @@ object MoneyStore {
         private set
     var billHistory by mutableStateOf<List<BillEntry>?>(null)
         private set
+    /** Every train trip found, latest journey first (the Travel screen); Highlights shows the upcoming ones. */
+    var trips by mutableStateOf<List<TrainTrip>?>(null)
+        private set
     var loadFailed by mutableStateOf(false)
         private set
     private val parsed = HashMap<Long, MoneyEntry?>()
     private val parsedBills = HashMap<Long, BillEntry?>()
+    private val parsedTrains = HashMap<Long, TravelBook.Found?>()
     private val lock = Mutex()
 
     suspend fun refresh(context: Context) = lock.withLock {
         try {
-            val (money, found) = withContext(Dispatchers.IO) {
+            val (money, found, train) = withContext(Dispatchers.IO) {
                 val app = context.applicationContext
-                MoneyLedger.load(app, parsed) to BillBook.load(app, parsedBills)
+                Triple(MoneyLedger.load(app, parsed), BillBook.load(app, parsedBills), TravelBook.load(app, parsedTrains))
             }
             val today = LocalDate.now()
             entries = money
             bills = BillBook.current(found, money, today)
             billHistory = BillBook.history(found, money, today)
+            trips = TravelBook.trips(train)
             loadFailed = false
         } catch (e: SecurityException) {
             Log.w(TAG, "Can't read SMS for Highlights")
@@ -59,6 +64,7 @@ class HighlightsViewModel(application: Application) : AndroidViewModel(applicati
     val entries: List<MoneyEntry>? get() = MoneyStore.entries
     val bills: List<BillEntry>? get() = MoneyStore.bills
     val billHistory: List<BillEntry>? get() = MoneyStore.billHistory
+    val trips: List<TrainTrip>? get() = MoneyStore.trips
     val loadFailed: Boolean get() = MoneyStore.loadFailed
 
     fun reload() {
@@ -67,6 +73,9 @@ class HighlightsViewModel(application: Application) : AndroidViewModel(applicati
 
     /** Opens the SMS [entry] was read from. */
     fun openSource(entry: MoneyEntry, start: (android.content.Intent) -> Unit) = open(entry.threadId, entry.address, entry.messageId, start)
+
+    /** Opens one of the messages [trip] was put together from. */
+    fun openTripMessage(message: TripMessage, start: (android.content.Intent) -> Unit) = open(message.threadId, message.address, message.messageId, start)
 
     /** Opens the SMS [bill] was read from. */
     fun openBill(bill: BillEntry, start: (android.content.Intent) -> Unit) = open(bill.threadId, bill.address, bill.messageId, start)
