@@ -251,6 +251,9 @@ class MainActivity : AppCompatActivity() {
                         onOpenSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
                         onOpenBill = { highlights.openBill(it, ::startActivity) },
                         onOpenBills = { startActivity(Intent(this@MainActivity, BillsActivity::class.java)) },
+                        trips = highlights.trips,
+                        onOpenTravel = { startActivity(Intent(this@MainActivity, TravelActivity::class.java)) },
+                        onOpenTripMessage = { highlights.openTripMessage(it, ::startActivity) },
                     )
                 }
             }

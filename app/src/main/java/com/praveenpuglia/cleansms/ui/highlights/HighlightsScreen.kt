@@ -88,6 +88,11 @@ import com.praveenpuglia.cleansms.highlights.BillEntry
 import com.praveenpuglia.cleansms.highlights.BillKind
 import com.praveenpuglia.cleansms.highlights.BillStatus
 import androidx.compose.foundation.layout.Spacer
+import com.praveenpuglia.cleansms.highlights.TrainTrip
+import com.praveenpuglia.cleansms.highlights.TripMessage
+import com.praveenpuglia.cleansms.highlights.TripStatus
+import com.praveenpuglia.cleansms.highlights.TrainUpdateKind
+import com.praveenpuglia.cleansms.highlights.TravelBook
 import com.praveenpuglia.cleansms.highlights.Channel
 import com.praveenpuglia.cleansms.highlights.Direction
 import com.praveenpuglia.cleansms.highlights.Instrument
@@ -113,6 +118,9 @@ fun HighlightsScreen(
     onOpenSettings: () -> Unit,
     onOpenBill: (BillEntry) -> Unit,
     onOpenBills: () -> Unit,
+    trips: List<TrainTrip>?,
+    onOpenTravel: () -> Unit,
+    onOpenTripMessage: (TripMessage) -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.background) {
         LazyColumn(
@@ -130,6 +138,9 @@ fun HighlightsScreen(
             }
             if (!loadFailed && bills != null) {
                 item { BillsCard(bills, onOpenBill, onOpenEntry, onOpenBills) }
+            }
+            if (!loadFailed && trips != null) {
+                item { TravelCard(TravelBook.upcoming(trips, LocalDate.now()), onOpenTravel, onOpenTripMessage) }
             }
         }
     }
@@ -633,6 +644,194 @@ private fun billStatus(entry: BillEntry): String {
         emptyList()
     }
     return (listOf(main) + extra).joinToString(" · ")
+}
+
+@Composable
+private fun TravelCard(upcoming: List<TrainTrip>, onOpenTravel: () -> Unit, onOpenMessage: (TripMessage) -> Unit) {
+    var shown by remember { mutableStateOf<TrainTrip?>(null) }
+    shown?.let { trip ->
+        val current = upcoming.firstOrNull { it.pnr == trip.pnr } ?: trip
+        TripDetailsSheet(current, onOpenMessage, onDismiss = { shown = null })
+    }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.travel_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = onOpenTravel) { Text(stringResource(R.string.highlights_see_all)) }
+        }
+        if (upcoming.isEmpty()) {
+            Text(
+                stringResource(R.string.travel_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            )
+            return@OutlinedCard
+        }
+        upcoming.forEach { trip -> TripRow(trip, onClick = { shown = trip }) }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** One train ticket: route and train, then when, class and seats, or what's changed (waitlisted, late, cancelled). */
+@Composable
+private fun TripRow(trip: TrainTrip, onClick: () -> Unit) {
+    val alert = trip.status == TripStatus.CANCELLED || trip.lateBy != null
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.size(40.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_train), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(tripTitle(trip), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                tripSummary(trip),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (alert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** "SBC → MAS · 12951" */
+@Composable
+private fun tripTitle(trip: TrainTrip): String {
+    val route = if (trip.from != null && trip.to != null) stringResource(R.string.trip_route, trip.from, trip.to) else stringResource(R.string.trip_pnr, trip.pnr)
+    return listOfNotNull(route, trip.trainNumber).joinToString(" · ")
+}
+
+/** "Thu, 12 Dec · 06:40 · 3A · B4 32, B4 33", led by what needs attention: "Cancelled", "Running 1:20 late", "Waitlisted". */
+@Composable
+private fun tripSummary(trip: TrainTrip): String {
+    val status = when {
+        trip.status == TripStatus.CANCELLED -> stringResource(R.string.trip_cancelled)
+        trip.lateBy != null && trip.date == LocalDate.now() -> stringResource(R.string.trip_late, trip.lateBy)
+        trip.status == TripStatus.WAITLISTED -> stringResource(R.string.trip_waitlisted)
+        trip.status == TripStatus.RAC -> stringResource(R.string.trip_rac)
+        else -> null
+    }
+    return listOfNotNull(
+        status,
+        dayLabel(trip.date),
+        trip.departure?.let { timeFormat.format(it) },
+        trip.travelClass,
+        trip.seats.takeIf { it.isNotEmpty() && trip.status != TripStatus.CANCELLED }?.joinToString(", "),
+    ).joinToString(" · ")
+}
+
+/** A trip's details and every message it was put together from. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TripDetailsSheet(trip: TrainTrip, onOpenMessage: (TripMessage) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            Column(Modifier.padding(horizontal = 24.dp)) {
+                Text(tripTitle(trip), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    tripSummary(trip),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (trip.status == TripStatus.CANCELLED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Fact(stringResource(R.string.trip_details_pnr), trip.pnr)
+                trip.trainNumber?.let { Fact(stringResource(R.string.trip_details_train), it) }
+                Fact(stringResource(R.string.trip_details_date), longDate(trip.date))
+                trip.departure?.let { Fact(stringResource(R.string.trip_details_departure), timeFormat.format(it)) }
+                trip.travelClass?.let { Fact(stringResource(R.string.trip_details_class), it) }
+                if (trip.seats.isNotEmpty()) Fact(stringResource(R.string.trip_details_seats), trip.seats.joinToString("\n"))
+                trip.farePaise?.let { Fact(stringResource(R.string.trip_details_fare), formatRupees(it)) }
+                Fact(stringResource(R.string.trip_details_chart), stringResource(if (trip.chartPrepared) R.string.trip_chart_prepared else R.string.trip_chart_not_yet))
+            }
+            SheetHeading(stringResource(R.string.trip_details_messages))
+            trip.messages.asReversed().forEach { message ->
+                MessageLine(stringResource(R.string.trip_message, stringResource(tripMessageLabel(message.kind)), longDate(message.date.toLocalDate()))) {
+                    onOpenMessage(message)
+                }
+            }
+            Text(
+                stringResource(R.string.travel_disclaimer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
+            )
+        }
+    }
+}
+
+private fun tripMessageLabel(kind: TrainUpdateKind): Int = when (kind) {
+    TrainUpdateKind.BOOKED -> R.string.trip_message_booked
+    TrainUpdateKind.CHART -> R.string.trip_message_chart
+    TrainUpdateKind.STATUS -> R.string.trip_message_status
+    TrainUpdateKind.BOARDING -> R.string.trip_message_boarding
+    TrainUpdateKind.LATE -> R.string.trip_message_late
+    TrainUpdateKind.CANCELLED -> R.string.trip_message_cancelled
+}
+
+/** Every train trip, latest journey first, by month; tapping one shows its details and messages. */
+@Composable
+fun TravelScreen(trips: List<TrainTrip>?, loadFailed: Boolean, onBack: () -> Unit, onOpenMessage: (TripMessage) -> Unit) {
+    var shown by remember { mutableStateOf<TrainTrip?>(null) }
+    shown?.let { trip ->
+        val current = trips?.firstOrNull { it.pnr == trip.pnr } ?: trip
+        TripDetailsSheet(current, onOpenMessage, onDismiss = { shown = null })
+    }
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.settings_back))
+                }
+                Text(stringResource(R.string.travel_title), fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+                Box(Modifier.padding(start = 8.dp)) { ExperimentalLabel() }
+            }
+            when {
+                loadFailed -> Text(stringResource(R.string.highlights_load_failed), Modifier.padding(16.dp))
+                trips == null -> Box(Modifier.padding(16.dp)) { Loading() }
+                trips.isEmpty() -> Text(
+                    stringResource(R.string.travel_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+                else -> {
+                    val months = remember(trips) { trips.groupBy { YearMonth.from(it.date) }.toList() }
+                    val monthFormat = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale(), "LLLLyyyy"), locale())
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                        months.forEach { (month, inMonth) ->
+                            item(key = "month-$month") {
+                                Text(
+                                    month.format(monthFormat),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+                                )
+                            }
+                            items(inMonth, key = { it.pnr }) { trip -> TripRow(trip, onClick = { shown = trip }) }
+                        }
+                        item {
+                            Text(
+                                stringResource(R.string.travel_disclaimer),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Every bill found, newest due date first, by month; tapping one shows its details and messages. */

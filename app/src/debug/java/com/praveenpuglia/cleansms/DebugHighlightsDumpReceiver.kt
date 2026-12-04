@@ -32,7 +32,8 @@ class DebugHighlightsDumpReceiver : BroadcastReceiver() {
             try {
                 val file = File(context.getExternalFilesDir(null), "highlights-templates.txt")
                 file.writeText(
-                    if (intent.getBooleanExtra("bills", false)) bills(context)
+                    if (intent.getBooleanExtra("travel", false)) travel(context)
+                    else if (intent.getBooleanExtra("bills", false)) bills(context)
                     else summary(context) + "\n" + accounts(context) + "\n\n" + dump(context, bank),
                 )
                 Log.i(TAG, "Wrote ${file.path}")
@@ -97,6 +98,45 @@ class DebugHighlightsDumpReceiver : BroadcastReceiver() {
         fun bills(context: Context) = BillBook.current(BillBook.load(context, HashMap()), MoneyLedger.load(context), LocalDate.now())
         fun history(context: Context) = BillBook.history(BillBook.load(context, HashMap()), MoneyLedger.load(context), LocalDate.now())
     }
+
+    /**
+     * Travel-like messages from any business sender, redacted: the sender header, its brand if it has one,
+     * and the message shape. For designing the Travel parser.
+     *   adb shell am broadcast -p com.praveenpuglia.cleansms.debug -a com.praveenpuglia.cleansms.DEBUG_HIGHLIGHTS_DUMP --ez travel true
+     */
+    private fun travel(context: Context): String {
+        val lines = mutableListOf<String>()
+        context.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY), null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                val address = c.getString(0) ?: continue
+                val header = SenderBrands.headerOf(address) ?: continue
+                val body = c.getString(1) ?: continue
+                if (!travelLike.containsMatchIn(body)) continue
+                lines += "[travel] $header (${SenderBrands.brandFor(context, address) ?: "-"}) | ${redact(body)}"
+            }
+        }
+        val found = com.praveenpuglia.cleansms.highlights.TravelBook.load(context, HashMap())
+        val trips = com.praveenpuglia.cleansms.highlights.TravelBook.trips(found).joinToString("\n") { t ->
+            "[trip] ${t.date} ${t.from}-${t.to} ${t.travelClass} ${t.status} chart=${t.chartPrepared} seats=${t.seats.size} late=${t.lateBy} from ${t.messages.map { it.kind }}"
+        }
+        val parsedIds = found.map { it.message.messageId }.toSet()
+        val missed = mutableListOf<String>()
+        context.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY), null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                val address = c.getString(1) ?: continue
+                if (com.praveenpuglia.cleansms.highlights.TravelSenders.institutionFor(context, address) == null) continue
+                val body = c.getString(2) ?: continue
+                if (c.getLong(0) in parsedIds || !Regex("""(?i)\bPNR\b""").containsMatchIn(body)) continue
+                missed += "[missed] ${SenderBrands.headerOf(address)} | ${redact(body)}"
+            }
+        }
+        return trips + "\n\n" + missed.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.joinToString("\n") { "${it.value}× ${it.key}" } +
+            "\n\n" + lines.groupingBy { it }.eachCount().entries
+            .sortedWith(compareBy({ it.key.substringBefore(" |") }, { -it.value }))
+            .joinToString("\n") { "${it.value}× ${it.key}" }
+    }
+
+    private val travelLike = Regex("""(?i)\bpnr\b|\bflight\b|\bboarding\b|\bdeparture\b|\btrain\b|\bberth\b|\bcoach\b|\bjourney\b|\bdoj\b|\bterminal\b|\bweb check|\bbus\b|\bpickup\b|\bitinerary\b""")
 
     private val billLike = Regex("""(?i)\bdue\b|\bstatement\b|\bpremium\b|\bemi\b|\binstal+ment\b|\brenew|\bbill\b|\boverdue\b|\bexpir""")
 

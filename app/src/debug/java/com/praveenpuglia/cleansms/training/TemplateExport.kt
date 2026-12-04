@@ -82,5 +82,9 @@ internal object TemplateExport {
         bill bills electricity power gas water broadband internet fiber postpaid prepaid premium policy insurance
         emi instalment installment renewal renew renewed expiry expire expires expired overdue late fee fees penalty
         consumer connection plan pack subscription pay payable generated unpaid avoid disconnection service
+        pnr flight flights train trains coach berth seat seats journey doj boarding departure departs arrival arrives
+        gate terminal checkin web class passenger passengers ticket tickets booked booking confirmed cancelled waitlist
+        wl rac cnf chart prepared platform bus pickup drop route sleeper sl cc ee dep arr sch quota gen tatkal
+        delayed delay rescheduled schedule status trip itinerary airport station hrs min fare total
     """.trim().split(Regex("""\s+""")).toSet()
 }
