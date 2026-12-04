@@ -244,10 +244,13 @@ class MainActivity : AppCompatActivity() {
                     MainTab.MESSAGES -> Inbox()
                     MainTab.HIGHLIGHTS -> HighlightsScreen(
                         entries = highlights.entries,
+                        bills = highlights.bills,
                         loadFailed = highlights.loadFailed,
                         onOpenMoney = { startActivity(Intent(this@MainActivity, MoneyActivity::class.java)) },
                         onOpenEntry = { highlights.openSource(it, ::startActivity) },
                         onOpenSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
+                        onOpenBill = { highlights.openBill(it, ::startActivity) },
+                        onOpenBills = { startActivity(Intent(this@MainActivity, BillsActivity::class.java)) },
                     )
                 }
             }

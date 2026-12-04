@@ -17,6 +17,16 @@ import org.junit.Test
  * up. Every expected field is checked, so a parser change that drifts on any one of them fails here.
  */
 class MoneyParserTest {
+    @Test
+    fun aCardPaymentAnotherBankCollectedBelongsToTheNamedCardsBank() {
+        val txn = (
+            MoneyParser.parse(
+                "Bill payment of INR 4,120.50 for ICICI Credit card and ref no. Q1234567890123 was received on Axis Bank InstaCollect. The BBPS reference no. is AB12CD34EF56.",
+            ) as MoneyParse.Transaction
+            ).txn
+        assertEquals(listOf(CREDIT, 412_050L, CARD, "", true, "ICICI"), listOf(txn.direction, txn.amountPaise, txn.instrument, txn.accountTail, txn.cardBillPayment, txn.cardIssuer))
+    }
+
 
     private data class Expect(
         val body: String,

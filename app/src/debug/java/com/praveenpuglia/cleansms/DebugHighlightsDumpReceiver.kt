@@ -5,12 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
+import com.praveenpuglia.cleansms.highlights.BillBook
+import com.praveenpuglia.cleansms.highlights.BillParser
 import com.praveenpuglia.cleansms.highlights.MoneyLedger
 import com.praveenpuglia.cleansms.highlights.MoneyParse
 import com.praveenpuglia.cleansms.highlights.MoneyParser
 import com.praveenpuglia.cleansms.highlights.MoneySenders
 import com.praveenpuglia.cleansms.training.TemplateExport
 import java.io.File
+import java.time.LocalDate
 
 /**
  * Debug builds only. Writes the *shape* of bank alerts the parser gets wrong, so formats can be fixed
@@ -28,7 +31,10 @@ class DebugHighlightsDumpReceiver : BroadcastReceiver() {
         Thread {
             try {
                 val file = File(context.getExternalFilesDir(null), "highlights-templates.txt")
-                file.writeText(summary(context) + "\n" + accounts(context) + "\n\n" + dump(context, bank))
+                file.writeText(
+                    if (intent.getBooleanExtra("bills", false)) bills(context)
+                    else summary(context) + "\n" + accounts(context) + "\n\n" + dump(context, bank),
+                )
                 Log.i(TAG, "Wrote ${file.path}")
             } catch (e: SecurityException) {
                 Log.w(TAG, "No SMS permission")
@@ -53,6 +59,46 @@ class DebugHighlightsDumpReceiver : BroadcastReceiver() {
         }
         return outcomes.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.joinToString("\n") { "[summary] ${it.key} ×${it.value}" }
     }
+
+    /**
+     * Bill-like messages from any business sender (not just banks), redacted: the sender header, whether
+     * it's a registered bank or card sender, and the message shape. For designing the Bills parser.
+     *   adb shell am broadcast -p com.praveenpuglia.cleansms.debug -a com.praveenpuglia.cleansms.DEBUG_HIGHLIGHTS_DUMP --ez bills true
+     */
+    private fun bills(context: Context): String {
+        val lines = mutableListOf<String>()
+        context.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY), null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                val address = c.getString(0) ?: continue
+                val header = SenderBrands.headerOf(address) ?: continue // business senders only, never people
+                val body = c.getString(1) ?: continue
+                if (!billLike.containsMatchIn(body)) continue
+                val institution = MoneySenders.institutionFor(context, address)
+                val telco = SenderBrands.brandFor(context, address) in setOf("airtel", "jio", "vi", "bsnl")
+                val trusted = institution != null || telco
+                val result = if (!trusted) "untrusted" else BillParser.parse(body, LocalDate.now(), telco && institution == null)
+                    ?.let { "${it.kind} ••${it.tail}" } ?: "not a bill"
+                lines += "[bill] $header (${institution?.id ?: "-"}) $result | ${redact(body)}"
+            }
+        }
+        val shown = MoneyStoreDump.bills(context).joinToString("\n") {
+            "[shown] ${it.sourceId} ${it.bill.kind} ${it.bill.plan ?: ""} ••${it.bill.tail}${if (it.bill.issuer != null) " (reminder)" else ""} ${it.status} due in ${it.bill.dueDate.toEpochDay() - LocalDate.now().toEpochDay()}d"
+        }
+        val history = MoneyStoreDump.history(context).joinToString("\n") {
+            "[history] ${it.bill.dueDate.withDayOfMonth(1)} ${it.sourceId} ${it.bill.kind} ${it.bill.plan ?: ""} ••${it.bill.tail}${if (it.bill.issuer != null) " (reminder)" else ""} ${it.status} payments=${it.payments.size}"
+        }
+        return shown + "\n\n" + history + "\n\n" + lines.groupingBy { it }.eachCount().entries
+            .sortedWith(compareBy({ it.key.substringBefore(" |") }, { -it.value }))
+            .joinToString("\n") { "${it.value}× ${it.key}" }
+    }
+
+    /** What the Bills card would show right now. */
+    private object MoneyStoreDump {
+        fun bills(context: Context) = BillBook.current(BillBook.load(context, HashMap()), MoneyLedger.load(context), LocalDate.now())
+        fun history(context: Context) = BillBook.history(BillBook.load(context, HashMap()), MoneyLedger.load(context), LocalDate.now())
+    }
+
+    private val billLike = Regex("""(?i)\bdue\b|\bstatement\b|\bpremium\b|\bemi\b|\binstal+ment\b|\brenew|\bbill\b|\boverdue\b|\bexpir""")
 
     /** The account filter pills Money would show: bank, card or account, last digits, how many entries. */
     private fun accounts(context: Context): String = MoneyLedger.load(context)

@@ -29,6 +29,22 @@ object MoneySenders {
     }
 
     /**
+     * The bank or card issuer called [name] in a message ("HDFC BANK", "IDFC First Bank", "ICICI"), if
+     * registered: its full name, or the start of it ("ICICI" for ICICI Bank) when only one bank fits.
+     */
+    fun institutionNamed(context: Context, name: String): Institution? {
+        val wanted = name.normalised().takeIf { it.isNotEmpty() } ?: return null
+        val names = load(context).filterKeys { it.startsWith("@") }.mapKeys { it.key.drop(1) }
+        val id = names.entries.firstOrNull { it.value.normalised() == wanted }?.key
+            ?: names.entries.filter { it.value.normalised().startsWith("$wanted ") }.singleOrNull()?.key
+            ?: return null
+        val map = load(context)
+        return Institution(id, names.getValue(id), map.containsKey("!$id"))
+    }
+
+    private fun String.normalised() = lowercase().replace(Regex("""[^a-z]+"""), " ").trim()
+
+    /**
      * Transaction alerts come on the service (S) or transactional (T) routes, or with no suffix on older
      * messages. Promotional (P) and government (G) messages are never transactions.
      */
