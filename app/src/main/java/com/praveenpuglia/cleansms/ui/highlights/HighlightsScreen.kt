@@ -80,6 +80,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.android.material.color.MaterialColors
 import com.praveenpuglia.cleansms.R
+import com.praveenpuglia.cleansms.TripActions
+import com.praveenpuglia.cleansms.TripAction
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
 import com.praveenpuglia.cleansms.highlights.AccountBalance
 import com.praveenpuglia.cleansms.highlights.BillEntry
 import com.praveenpuglia.cleansms.highlights.BillKind
@@ -117,6 +121,7 @@ fun HighlightsScreen(
     trips: List<TrainTrip>?,
     onOpenTravel: () -> Unit,
     onOpenTripMessage: (TripMessage) -> Unit,
+    onTripAction: (TripAction, TrainTrip) -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.background) {
         LazyColumn(
@@ -136,7 +141,7 @@ fun HighlightsScreen(
                 item { BillsCard(bills, onOpenBill, onOpenEntry, onOpenBills) }
             }
             if (!loadFailed && trips != null) {
-                item { TravelCard(TravelBook.upcoming(trips, LocalDate.now()), onOpenTravel, onOpenTripMessage) }
+                item { TravelCard(TravelBook.upcoming(trips, LocalDate.now()), onOpenTravel, onOpenTripMessage, onTripAction) }
             }
         }
     }
@@ -619,11 +624,11 @@ private fun billStatus(entry: BillEntry): String {
 }
 
 @Composable
-private fun TravelCard(upcoming: List<TrainTrip>, onOpenTravel: () -> Unit, onOpenMessage: (TripMessage) -> Unit) {
+private fun TravelCard(upcoming: List<TrainTrip>, onOpenTravel: () -> Unit, onOpenMessage: (TripMessage) -> Unit, onAction: (TripAction, TrainTrip) -> Unit) {
     var shown by remember { mutableStateOf<TrainTrip?>(null) }
     shown?.let { trip ->
         val current = upcoming.firstOrNull { it.pnr == trip.pnr } ?: trip
-        TripDetailsSheet(current, onOpenMessage, onDismiss = { shown = null })
+        TripDetailsSheet(current, onOpenMessage, onAction, onDismiss = { shown = null })
     }
     OutlinedCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -704,7 +709,22 @@ private fun tripSummary(trip: TrainTrip): String {
 /** A trip's details and every message it was put together from. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TripDetailsSheet(trip: TrainTrip, onOpenMessage: (TripMessage) -> Unit, onDismiss: () -> Unit) {
+private fun TripDetailsSheet(trip: TrainTrip, onOpenMessage: (TripMessage) -> Unit, onAction: (TripAction, TrainTrip) -> Unit, onDismiss: () -> Unit) {
+    var confirmPnr by remember { mutableStateOf(false) }
+    if (confirmPnr) {
+        AlertDialog(
+            onDismissRequest = { confirmPnr = false },
+            title = { Text(stringResource(R.string.trip_pnr_confirm_title)) },
+            text = { Text(stringResource(R.string.trip_pnr_confirm_body, TripActions.pnrQuery(trip))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmPnr = false
+                    onAction(TripAction.PNR_STATUS, trip)
+                }) { Text(stringResource(R.string.trip_pnr_confirm_send)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmPnr = false }) { Text(stringResource(R.string.trai_report_cancel)) } },
+        )
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Column(Modifier.padding(horizontal = 24.dp)) {
@@ -725,6 +745,23 @@ private fun TripDetailsSheet(trip: TrainTrip, onOpenMessage: (TripMessage) -> Un
                 trip.farePaise?.let { Fact(stringResource(R.string.trip_details_fare), formatRupees(it)) }
                 Fact(stringResource(R.string.trip_details_chart), stringResource(if (trip.chartPrepared) R.string.trip_chart_prepared else R.string.trip_chart_not_yet))
             }
+            if (trip.date >= LocalDate.now() && trip.status != TripStatus.CANCELLED) {
+                SheetHeading(stringResource(R.string.trip_before_you_travel))
+                Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TripActionButton(stringResource(R.string.trip_action_pnr), stringResource(R.string.trip_action_pnr_hint)) { confirmPnr = true }
+                    if (trip.trainNumber != null) {
+                        TripActionButton(stringResource(R.string.trip_action_running), stringResource(R.string.trip_action_train_copied)) {
+                            onAction(TripAction.RUNNING_STATUS, trip)
+                        }
+                        TripActionButton(stringResource(R.string.trip_action_chart), stringResource(R.string.trip_action_chart_hint)) {
+                            onAction(TripAction.CHART_VACANCY, trip)
+                        }
+                    }
+                    TripActionButton(stringResource(R.string.trip_action_food), stringResource(R.string.trip_action_pnr_copied)) {
+                        onAction(TripAction.FOOD, trip)
+                    }
+                }
+            }
             SheetHeading(stringResource(R.string.trip_details_messages))
             trip.messages.asReversed().forEach { message ->
                 MessageLine(stringResource(R.string.trip_message, stringResource(tripMessageLabel(message.kind)), longDate(message.date.toLocalDate()))) {
@@ -741,6 +778,15 @@ private fun TripDetailsSheet(trip: TrainTrip, onOpenMessage: (TripMessage) -> Un
     }
 }
 
+/** A full-width button with a line under it saying what it does: "Copies the train number to paste there". */
+@Composable
+private fun TripActionButton(label: String, hint: String, onClick: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(label) }
+        Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 private fun tripMessageLabel(kind: TrainUpdateKind): Int = when (kind) {
     TrainUpdateKind.BOOKED -> R.string.trip_message_booked
     TrainUpdateKind.CHART -> R.string.trip_message_chart
@@ -752,11 +798,17 @@ private fun tripMessageLabel(kind: TrainUpdateKind): Int = when (kind) {
 
 /** Every train trip, latest journey first, by month; tapping one shows its details and messages. */
 @Composable
-fun TravelScreen(trips: List<TrainTrip>?, loadFailed: Boolean, onBack: () -> Unit, onOpenMessage: (TripMessage) -> Unit) {
+fun TravelScreen(
+    trips: List<TrainTrip>?,
+    loadFailed: Boolean,
+    onBack: () -> Unit,
+    onOpenMessage: (TripMessage) -> Unit,
+    onAction: (TripAction, TrainTrip) -> Unit,
+) {
     var shown by remember { mutableStateOf<TrainTrip?>(null) }
     shown?.let { trip ->
         val current = trips?.firstOrNull { it.pnr == trip.pnr } ?: trip
-        TripDetailsSheet(current, onOpenMessage, onDismiss = { shown = null })
+        TripDetailsSheet(current, onOpenMessage, onAction, onDismiss = { shown = null })
     }
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {

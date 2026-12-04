@@ -24,6 +24,7 @@ class TravelActivity : AppCompatActivity() {
                     loadFailed = highlights.loadFailed,
                     onBack = { onBackPressedDispatcher.onBackPressed() },
                     onOpenMessage = { highlights.openTripMessage(it, ::startActivity) },
+                    onAction = { action, trip -> TripActions.run(this, action, trip) },
                 )
             }
         }

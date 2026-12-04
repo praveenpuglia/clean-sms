@@ -246,6 +246,7 @@ class MainActivity : AppCompatActivity() {
                         trips = highlights.trips,
                         onOpenTravel = { startActivity(Intent(this@MainActivity, TravelActivity::class.java)) },
                         onOpenTripMessage = { highlights.openTripMessage(it, ::startActivity) },
+                        onTripAction = { action, trip -> TripActions.run(this@MainActivity, action, trip) },
                     )
                 }
             }
