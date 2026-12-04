@@ -32,6 +32,11 @@ data class MoneyTxn(
     val cardBillPayment: Boolean = false,
     /** Money into a FASTag or wallet ("recharged", "added to your wallet"), or the debit that paid for it. */
     val topUp: Boolean = false,
+    /**
+     * A payment to a card another bank collected ("Bill payment of INR … for ICICI Credit card … was received
+     * on Axis Bank InstaCollect"): the card's bank as written. The entry belongs to that bank, not the sender.
+     */
+    val cardIssuer: String? = null,
 )
 
 enum class SkipReason {
@@ -62,6 +67,7 @@ object MoneyParser {
         val text = body.replace(horizontalSpace, " ").replace(lineBreaks, "\n").trim()
 
         rejectReason(text)?.let { return MoneyParse.Ignored(it) }
+        collectedCardPayment(text)?.let { return MoneyParse.Transaction(it) }
 
         val amounts = findAmounts(text)
         if (amounts.isEmpty()) return MoneyParse.Ignored(SkipReason.NO_AMOUNT)
@@ -97,6 +103,21 @@ object MoneyParser {
     }
 
     // ---- Card bill payments ----
+
+    // "Bill payment of INR 13,712.77 for ICICI Credit card and ref no. Q… was received on Axis Bank InstaCollect"
+    private val collectedPayment = Regex(
+        """(?i)\bbill payment of (?:rs\.?|inr|₹)\s*(\d[\d,]*(?:\.\d{1,2})?)\s+for\s+([a-z][a-z ]{1,40}?)\s+credit\s*card\b[^\n]{0,100}?\b(?:was|has been|is)\s+received\b""",
+    )
+
+    /** A card bill paid through another bank's collection service: a payment to the named bank's card, digits unknown. */
+    private fun collectedCardPayment(text: String): MoneyTxn? {
+        val match = collectedPayment.find(text) ?: return null
+        val paise = toPaise(match.groupValues[1])?.takeIf { it > 0 } ?: return null
+        return MoneyTxn(
+            Direction.CREDIT, paise, Instrument.CARD, accountTail = "", counterparty = null, balancePaise = null, channel = null,
+            reference = reference(text), cardBillPayment = true, cardIssuer = match.groupValues[2].trim(),
+        )
+    }
 
     private val paymentWord = Regex("""(?i)\bpayment\b|\bpaid\b""")
     private val refundWord = Regex("""(?i)\brefund|\brevers|\bcash\s*back\b""")
@@ -269,6 +290,9 @@ object MoneyParser {
     private val mobileBefore = Regex("""(?i)\b(?:mobile|mob|phone)\b\W*$""")
 
     /** The account the alert is about: the one called "your", else the first one named. */
+    /** The card or account an alert names ("Credit Card XX4521" → CARD to "4521"), for the bills parser. */
+    internal fun namedAccount(text: String): Pair<Instrument, String>? = findAccount(text)?.let { it.instrument to it.tail }
+
     private fun findAccount(text: String): Account? {
         val found = (
             accountMask.findAll(text).map { Account(it.range.first, tailOf(it.groupValues[1]), Instrument.ACCOUNT) } +

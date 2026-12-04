@@ -76,14 +76,16 @@ object MoneyLedger {
                     val txn = (MoneyParser.parse(c.getString(body) ?: "") as? MoneyParse.Transaction)?.txn
                         // A wallet company's "paid from your bank account" repeats the bank's own alert
                         ?.takeUnless { meta.institution.walletOnly && it.instrument in BANK_INSTRUMENTS }
-                    parsed[messageId] = txn?.let {
-                        MoneyEntry(messageId, meta.threadId, meta.address, meta.institution, meta.date, it, SenderBrands.logoUri(context, meta.address))
+                    // A card payment another bank collected belongs to the card's bank
+                    val institution = if (txn?.cardIssuer != null) MoneySenders.institutionNamed(context, txn.cardIssuer) else meta.institution
+                    parsed[messageId] = if (txn == null || institution == null) null else {
+                        MoneyEntry(messageId, meta.threadId, meta.address, institution, meta.date, txn, SenderBrands.logoUri(context, meta.address))
                     }
                 }
             }
         }
         val entries = metas.keys.mapNotNull { parsed[it] }
-        return linkOwnTransfers(mergeShortTails(entries)).sortedByDescending { it.date }
+        return linkOwnTransfers(withoutRepeatedPayments(mergeShortTails(entries))).sortedByDescending { it.date }
     }
 
     /**
@@ -112,9 +114,23 @@ object MoneyLedger {
         val tails = entries.groupBy({ it.institution.id to it.txn.instrument }, { it.txn.accountTail }).mapValues { it.value.toSet() }
         return entries.map { entry ->
             val tail = entry.txn.accountTail
-            if (tail.isEmpty()) return@map entry // a wallet without digits
+            // A wallet has no digits; a card payment another bank collected joins the bank's only card, if one
+            if (tail.isEmpty() && entry.txn.instrument !in BANK_INSTRUMENTS) return@map entry
             val longer = tails.getValue(entry.institution.id to entry.txn.instrument).filter { it.length > tail.length && it.endsWith(tail) }
             if (longer.size == 1) entry.copy(txn = entry.txn.copy(accountTail = longer.single())) else entry
+        }
+    }
+
+    /**
+     * The card's own bank and the bank that collected the payment can both report the same card payment.
+     * The collector's copy goes when the card's bank shows one of the same amount within a few days.
+     */
+    internal fun withoutRepeatedPayments(entries: List<MoneyEntry>): List<MoneyEntry> {
+        val own = entries.filter { it.txn.cardBillPayment && it.txn.instrument == Instrument.CARD && it.txn.direction == Direction.CREDIT && it.txn.cardIssuer == null }
+        return entries.filterNot { collected ->
+            collected.txn.cardIssuer != null && own.any {
+                it.institution.id == collected.institution.id && it.txn.amountPaise == collected.txn.amountPaise && abs(it.date - collected.date) <= LINK_WINDOW_MS
+            }
         }
     }
 

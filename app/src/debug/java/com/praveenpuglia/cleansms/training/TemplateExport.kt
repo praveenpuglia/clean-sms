@@ -79,5 +79,8 @@ internal object TemplateExport {
         otp code do share never anyone valid mins minutes
         reissue lost stolen register registered verify
         ready generated spent sms dated your
+        bill bills electricity power gas water broadband internet fiber postpaid prepaid premium policy insurance
+        emi instalment installment renewal renew renewed expiry expire expires expired overdue late fee fees penalty
+        consumer connection plan pack subscription pay payable generated unpaid avoid disconnection service
     """.trim().split(Regex("""\s+""")).toSet()
 }

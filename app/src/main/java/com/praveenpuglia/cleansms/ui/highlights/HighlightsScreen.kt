@@ -2,6 +2,15 @@ package com.praveenpuglia.cleansms.ui.highlights
 
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -25,6 +34,8 @@ import androidx.compose.ui.semantics.Role
 import com.praveenpuglia.cleansms.ui.ContactAvatar
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +43,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,7 +51,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,6 +81,10 @@ import androidx.compose.ui.unit.sp
 import com.google.android.material.color.MaterialColors
 import com.praveenpuglia.cleansms.R
 import com.praveenpuglia.cleansms.highlights.AccountBalance
+import com.praveenpuglia.cleansms.highlights.BillEntry
+import com.praveenpuglia.cleansms.highlights.BillKind
+import com.praveenpuglia.cleansms.highlights.BillStatus
+import androidx.compose.foundation.layout.Spacer
 import com.praveenpuglia.cleansms.highlights.Channel
 import com.praveenpuglia.cleansms.highlights.Direction
 import com.praveenpuglia.cleansms.highlights.Instrument
@@ -88,9 +103,12 @@ import java.util.Locale
 @Composable
 fun HighlightsScreen(
     entries: List<MoneyEntry>?,
+    bills: List<BillEntry>?,
     loadFailed: Boolean,
     onOpenMoney: () -> Unit,
     onOpenEntry: (MoneyEntry) -> Unit,
+    onOpenBill: (BillEntry) -> Unit,
+    onOpenBills: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.background) {
         LazyColumn(
@@ -105,6 +123,9 @@ fun HighlightsScreen(
                     entries == null -> Loading()
                     else -> MoneyCard(entries, onOpenMoney, onOpenEntry)
                 }
+            }
+            if (!loadFailed && bills != null) {
+                item { BillsCard(bills, onOpenBill, onOpenEntry, onOpenBills) }
             }
         }
     }
@@ -136,13 +157,48 @@ private fun ExperimentalLabel() {
     }
 }
 
+/** The cards' shapes, pulsing, while the first read of the messages runs. */
 @Composable
 private fun Loading() {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-        Text(stringResource(R.string.highlights_loading), style = MaterialTheme.typography.bodyMedium)
+    val pulse by rememberInfiniteTransition(label = "loading").animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 900), RepeatMode.Reverse),
+        label = "pulse",
+    )
+    val loading = stringResource(R.string.highlights_loading)
+    Column(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = loading },
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        repeat(2) { card ->
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp).alpha(pulse), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Bar(Modifier.fillMaxWidth(0.3f).height(18.dp))
+                    if (card == 0) Bar(Modifier.fillMaxWidth(0.6f).height(28.dp))
+                    repeat(3) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Bar(Modifier.fillMaxWidth(0.7f).height(14.dp))
+                                Bar(Modifier.fillMaxWidth(0.4f).height(12.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            loading,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
     }
 }
+
+@Composable
+private fun Bar(modifier: Modifier) = Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.small))
 
 @Composable
 private fun MoneyCard(entries: List<MoneyEntry>, onOpenMoney: () -> Unit, onOpenEntry: (MoneyEntry) -> Unit) {
@@ -290,6 +346,7 @@ private fun accountLabel(entry: MoneyEntry): String = sourceLabel(entry.institut
 /** "HDFC Bank ••4521", "HDFC Bank card ••4521", "ICICI Bank FASTag ••1234", "Paytm wallet". */
 @Composable
 private fun sourceLabel(name: String, instrument: Instrument, tail: String): String = when {
+    instrument == Instrument.CARD && tail.isEmpty() -> stringResource(R.string.bill_card_unnamed, name)
     instrument == Instrument.CARD -> stringResource(R.string.money_card, name, tail)
     instrument == Instrument.FASTAG && tail.isNotEmpty() -> stringResource(R.string.money_fastag, name, tail)
     instrument == Instrument.FASTAG -> stringResource(R.string.money_fastag_untagged, name)
@@ -357,6 +414,260 @@ private fun YearMonth.startMillis(): Long = atDay(1).atStartOfDay(ZoneId.systemD
 
 private const val MAX_BALANCES = 3
 private const val MAX_RECENT = 3
+
+@Composable
+private fun BillsCard(bills: List<BillEntry>, onOpenBill: (BillEntry) -> Unit, onOpenPayment: (MoneyEntry) -> Unit, onOpenBills: () -> Unit) {
+    var shown by remember { mutableStateOf<BillEntry?>(null) }
+    shown?.let { bill ->
+        // The list refreshes underneath; show the current version of the same bill
+        val current = bills.firstOrNull { it.messageId == bill.messageId } ?: bill
+        BillDetailsSheet(current, onOpenBill = { onOpenBill(current) }, onOpenPayment = onOpenPayment, onDismiss = { shown = null })
+    }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.bills_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = onOpenBills) { Text(stringResource(R.string.highlights_see_all)) }
+        }
+        if (bills.isEmpty()) {
+            Text(
+                stringResource(R.string.bills_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            )
+            return@OutlinedCard
+        }
+        bills.forEach { bill -> BillRow(bill, onClick = { shown = bill }) }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** A bill's details and the messages behind it: the bill itself and every payment that counted toward it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BillDetailsSheet(entry: BillEntry, onOpenBill: () -> Unit, onOpenPayment: (MoneyEntry) -> Unit, onDismiss: () -> Unit) {
+    val bill = entry.bill
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            Row(
+                Modifier.padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ContactAvatar(
+                    label = entry.sourceName,
+                    photoUri = entry.logo,
+                    size = 40.dp,
+                    background = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    foreground = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(billLabel(entry), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        billStatus(entry),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (entry.status == BillStatus.OVERDUE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Fact(stringResource(R.string.bill_details_total), formatRupees(bill.totalPaise))
+                bill.minimumPaise?.let { Fact(stringResource(R.string.bill_details_minimum), formatRupees(it)) }
+                Fact(stringResource(R.string.bill_details_due), longDate(bill.dueDate))
+            }
+            SheetHeading(stringResource(R.string.bill_details_bill))
+            MessageLine(stringResource(R.string.bill_details_bill_message, longDate(entry.date.toLocalDate())), onOpenBill)
+            SheetHeading(stringResource(R.string.bill_details_payments))
+            if (entry.payments.isEmpty()) {
+                Text(
+                    stringResource(if (bill.kind == BillKind.PHONE) R.string.bill_details_no_check else R.string.bill_details_no_payments),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+            }
+            entry.payments.forEach { payment ->
+                MessageLine(
+                    stringResource(R.string.bill_payment, formatRupees(payment.txn.amountPaise), longDate(payment.date.toLocalDate())),
+                    onClick = { onOpenPayment(payment) },
+                )
+            }
+            Text(
+                stringResource(R.string.bills_disclaimer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Fact(label: String, value: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** A message behind the bill; tapping it opens that SMS. */
+@Composable
+private fun MessageLine(text: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** "30 Nov 2026" in the phone's language. */
+@Composable
+private fun longDate(day: LocalDate): String =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale(), "dMMMyyyy"), locale()).format(day)
+
+
+/** One card, loan or connection's latest bill; tapping it opens the SMS it came from. */
+@Composable
+private fun BillRow(entry: BillEntry, onClick: () -> Unit) {
+    val bill = entry.bill
+    val urgent = entry.status == BillStatus.OVERDUE
+    val muted = entry.status == BillStatus.PAID || entry.status == BillStatus.PASSED
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ContactAvatar(
+            label = entry.sourceName,
+            photoUri = entry.logo,
+            size = 40.dp,
+            background = MaterialTheme.colorScheme.surfaceContainerHighest,
+            foreground = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column(Modifier.weight(1f)) {
+            Text(billLabel(entry), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                billStatus(entry),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            formatRupees(bill.totalPaise),
+            style = MaterialTheme.typography.titleMedium,
+            color = when {
+                urgent -> MaterialTheme.colorScheme.error
+                muted -> MaterialTheme.colorScheme.onSurfaceVariant
+                else -> MaterialTheme.colorScheme.onSurface
+            },
+        )
+    }
+}
+
+@Composable
+private fun billLabel(entry: BillEntry): String = when (entry.bill.kind) {
+    BillKind.CARD if entry.bill.tail.isEmpty() -> stringResource(R.string.bill_card_unnamed, entry.sourceName)
+    BillKind.CARD -> stringResource(R.string.money_card, entry.sourceName, entry.bill.tail)
+    BillKind.LOAN -> stringResource(R.string.bill_loan, entry.sourceName, entry.bill.tail)
+    BillKind.PHONE -> entry.bill.plan ?: stringResource(R.string.money_account, entry.sourceName, entry.bill.tail)
+}
+
+/** "Due in 5 days · 12 Dec · Min ₹620", "Overdue by 2 days", "Paid", "Partly paid · ₹4,000 left". */
+@Composable
+private fun billStatus(entry: BillEntry): String {
+    val bill = entry.bill
+    val days = (bill.dueDate.toEpochDay() - LocalDate.now().toEpochDay()).toInt()
+    val dueOn = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale(), "dMMM"), locale()).format(bill.dueDate)
+    val main = when (entry.status) {
+        BillStatus.PAID -> stringResource(R.string.bill_paid)
+        BillStatus.PARTLY_PAID -> stringResource(R.string.bill_partly_paid, formatRupees(bill.totalPaise - entry.paidPaise))
+        BillStatus.PASSED -> stringResource(R.string.bill_passed, dueOn)
+        // Long past: maybe paid in a way no message shows, so don't claim "overdue by 200 days"
+        BillStatus.OVERDUE if -days > 30 -> stringResource(R.string.bill_no_payment_found)
+        BillStatus.OVERDUE -> pluralStringResource(R.plurals.bill_overdue, -days, -days)
+        BillStatus.DUE -> if (days == 0) stringResource(R.string.bill_due_today) else pluralStringResource(R.plurals.bill_due_in, days, days)
+    }
+    val extra = if (entry.status == BillStatus.DUE || (entry.status == BillStatus.OVERDUE && -days <= 30)) {
+        listOfNotNull(dueOn, bill.minimumPaise?.let { stringResource(R.string.bill_minimum, formatRupees(it)) })
+    } else {
+        emptyList()
+    }
+    return (listOf(main) + extra).joinToString(" · ")
+}
+
+/** Every bill found, newest due date first, by month; tapping one shows its details and messages. */
+@Composable
+fun BillsScreen(
+    bills: List<BillEntry>?,
+    loadFailed: Boolean,
+    onBack: () -> Unit,
+    onOpenBill: (BillEntry) -> Unit,
+    onOpenPayment: (MoneyEntry) -> Unit,
+) {
+    var shown by remember { mutableStateOf<BillEntry?>(null) }
+    shown?.let { bill ->
+        val current = bills?.firstOrNull { it.messageId == bill.messageId } ?: bill
+        BillDetailsSheet(current, onOpenBill = { onOpenBill(current) }, onOpenPayment = onOpenPayment, onDismiss = { shown = null })
+    }
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.settings_back))
+                }
+                Text(stringResource(R.string.bills_title), fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+                Box(Modifier.padding(start = 8.dp)) { ExperimentalLabel() }
+            }
+            when {
+                loadFailed -> Text(stringResource(R.string.highlights_load_failed), Modifier.padding(16.dp))
+                bills == null -> Box(Modifier.padding(16.dp)) { Loading() }
+                bills.isEmpty() -> Text(
+                    stringResource(R.string.bills_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+                else -> {
+                    val months = remember(bills) { bills.groupBy { YearMonth.from(it.bill.dueDate) }.toList() }
+                    val monthFormat = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale(), "LLLLyyyy"), locale())
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                        months.forEach { (month, inMonth) ->
+                            item(key = "month-$month") {
+                                Text(
+                                    stringResource(R.string.bills_due_in_month, month.format(monthFormat)),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+                                )
+                            }
+                            items(inMonth, key = { it.messageId }) { bill -> BillRow(bill, onClick = { shown = bill }) }
+                        }
+                        item {
+                            Text(
+                                stringResource(R.string.bills_disclaimer),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 /** Every transaction, a month at a time, filterable by account and direction. */
 @Composable

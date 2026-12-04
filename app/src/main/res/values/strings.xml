@@ -96,7 +96,7 @@
     <string name="highlights_experimental">Experimental</string>
     <string name="highlights_title">Highlights</string>
     <string name="highlights_note">Read from messages on this phone. Nothing leaves it. Highlights is experimental: tap any entry to check it against the message.</string>
-    <string name="highlights_loading">Reading bank messages…</string>
+    <string name="highlights_loading">Reading your messages…</string>
     <string name="highlights_load_failed">Highlights aren’t available. Check that Clean SMS can read your messages.</string>
     <string name="highlights_money">Money</string>
     <string name="highlights_see_all">See all</string>
@@ -111,6 +111,35 @@
     <string name="money_debit">−%1$s</string>
     <string name="money_credit">+%1$s</string>
     <string name="money_channel_auto_debit">Auto-debit</string>
+    <string name="bills_title">Bills</string>
+    <string name="bills_empty">No bills yet. Card statements, loan EMIs and phone or broadband bills show up here.</string>
+    <string name="bill_payment">%1$s paid on %2$s</string>
+    <string name="bills_disclaimer">Paid is worked out from your messages and may be wrong. Tap a message to check it.</string>
+    <string name="bill_details_total">Total</string>
+    <string name="bill_details_minimum">Minimum due</string>
+    <string name="bill_details_due">Due date</string>
+    <string name="bill_details_bill">The bill</string>
+    <string name="bill_details_bill_message">Message from %1$s</string>
+    <string name="bill_details_payments">Payments counted</string>
+    <string name="bill_details_no_payments">No payment found in your messages yet.</string>
+    <string name="bill_details_no_check">Phone and broadband bills have no payment message to check against.</string>
+    <string name="bill_no_payment_found">No payment found</string>
+    <string name="bills_due_in_month">Due in %1$s</string>
+    <string name="bill_card_unnamed">%1$s credit card</string>
+    <string name="bill_loan">%1$s loan ••%2$s</string>
+    <string name="bill_paid">Paid</string>
+    <string name="bill_partly_paid">Partly paid · %1$s left</string>
+    <string name="bill_passed">Was due %1$s</string>
+    <string name="bill_due_today">Due today</string>
+    <string name="bill_minimum">Min %1$s</string>
+    <plurals name="bill_due_in">
+        <item quantity="one">Due tomorrow</item>
+        <item quantity="other">Due in %d days</item>
+    </plurals>
+    <plurals name="bill_overdue">
+        <item quantity="one">Overdue by %d day</item>
+        <item quantity="other">Overdue by %d days</item>
+    </plurals>
     <string name="money_fastag">%1$s FASTag ••%2$s</string>
     <string name="money_fastag_untagged">%1$s FASTag</string>
     <string name="money_wallet">%1$s wallet</string>
