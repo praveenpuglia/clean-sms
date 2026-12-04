@@ -520,6 +520,11 @@ class DebugSeedReceiver : BroadcastReceiver() {
             Seed("DZ-IRCTC-S",
                 "PNR 8472938102: Your train ticket has been confirmed. Coach S6, Seat 24, Lower Berth. -IRCTC",
                 ageMinutes = 3200, read = true),
+            // An upcoming train trip for Highlights › Travel (made-up PNR and passenger), three days out
+            Seed("JD-IRCTCi-S",
+                "PNR:4512345678,TRN:12951,DOJ:${java.time.LocalDate.now().plusDays(3).format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yy"))}," +
+                    "3A,SBC-MAS,DP:06:40,Boarding at SBC only,\nAsha Rao+1,B4 32,B4 33,\nFare:2450,C Fee:17.7+PG.-IRCTC",
+                ageMinutes = 600, read = true),
             // Monetary amount only (NOT an OTP)
             Seed("VM-HDFCBK-T",
                 "Rs.50,000 has been credited to your account XX1234 by NEFT on 17-May-26. Bal: Rs.79,840. -HDFC Bank",
