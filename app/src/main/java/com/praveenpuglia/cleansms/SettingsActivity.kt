@@ -1,5 +1,9 @@
 package com.praveenpuglia.cleansms
 
+import androidx.compose.foundation.combinedClickable
+import android.widget.Toast
+import android.content.ClipboardManager
+import android.content.ClipData
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
@@ -278,6 +282,8 @@ private fun SettingsScreen(
                 BackupSection()
 
                 SettingsSectionTitle(stringResource(R.string.settings_about), topPadding = 24.dp)
+                DonateRow()
+                SettingsDivider()
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
                     Text(stringResource(R.string.settings_version), style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -406,6 +412,47 @@ private fun BulletList(points: List<String>, modifier: Modifier = Modifier) {
                 Text(point)
             }
         }
+    }
+}
+
+private const val UPI_ID = "cleansms@axl"
+
+/**
+ * Support Clean SMS: a tap hands a UPI payment to the phone's default UPI app (or Android's chooser), with the
+ * amount left to the donor. Without a UPI app, or on a long press, the UPI ID is copied instead.
+ */
+@Composable
+private fun DonateRow() {
+    val context = LocalContext.current
+    fun copyId() {
+        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("UPI ID", UPI_ID))
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClickLabel = stringResource(R.string.settings_donate_action),
+                onLongClickLabel = stringResource(R.string.settings_donate_copy_action),
+                onLongClick = ::copyId,
+                onClick = {
+                    val payment = Intent(Intent.ACTION_VIEW, "upi://pay?pa=$UPI_ID&pn=Clean%20SMS&tn=Support%20Clean%20SMS&cu=INR".toUri())
+                    try {
+                        context.startActivity(payment)
+                    } catch (e: ActivityNotFoundException) {
+                        copyId()
+                        Toast.makeText(context, R.string.settings_donate_no_upi_app, Toast.LENGTH_LONG).show()
+                    }
+                },
+            )
+            .padding(vertical = 16.dp),
+    ) {
+        Text(stringResource(R.string.settings_donate_title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.settings_donate_subtitle, UPI_ID),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
