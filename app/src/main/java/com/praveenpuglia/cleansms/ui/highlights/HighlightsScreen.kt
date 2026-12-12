@@ -1,5 +1,7 @@
 package com.praveenpuglia.cleansms.ui.highlights
 
+import com.praveenpuglia.cleansms.WhatsNew
+import com.praveenpuglia.cleansms.ui.NewDot
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -13,6 +15,8 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SmallFloatingActionButton
@@ -94,6 +98,7 @@ fun HighlightsScreen(
     loadFailed: Boolean,
     onOpenMoney: () -> Unit,
     onOpenEntry: (MoneyEntry) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.background) {
         LazyColumn(
@@ -101,7 +106,7 @@ fun HighlightsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item { Header() }
+            item { Header(onOpenSettings) }
             item {
                 when {
                     loadFailed -> Text(stringResource(R.string.highlights_load_failed), style = MaterialTheme.typography.bodyMedium)
@@ -114,17 +119,26 @@ fun HighlightsScreen(
 }
 
 @Composable
-private fun Header() {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.highlights_title), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Box(Modifier.weight(1f)) { ExperimentalLabel() }
+private fun Header(onOpenSettings: () -> Unit) {
+    // Lined up with the Messages header: title 28dp and icons 20dp from the screen edges (16dp list padding + 4dp)
+    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.highlights_title),
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.42.sp,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+            Box(Modifier.weight(1f).padding(start = 8.dp)) { ExperimentalLabel() }
             HideAmountsButton()
+            MoreMenu(onOpenSettings)
         }
         Text(
             stringResource(R.string.highlights_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 8.dp, end = 12.dp),
         )
     }
 }
@@ -139,6 +153,29 @@ private fun HideAmountsButton() {
             painterResource(if (hidden) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
             contentDescription = stringResource(if (hidden) R.string.highlights_show_amounts else R.string.highlights_hide_amounts),
         )
+    }
+}
+
+/** Highlights' overflow menu: Settings for now, Highlights shortcuts later. */
+@Composable
+private fun MoreMenu(onOpenSettings: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            BadgedBox(badge = { if (WhatsNew.unseen) NewDot() }) {
+                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more_options))
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.settings_title)) },
+                onClick = {
+                    expanded = false
+                    onOpenSettings()
+                },
+                trailingIcon = { if (WhatsNew.unseen) NewDot() },
+            )
+        }
     }
 }
 

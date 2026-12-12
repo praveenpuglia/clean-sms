@@ -33,7 +33,7 @@ fun BackupSection() {
         uri?.let { SmsBackupRunner.import(context, it) }
     }
     val progress = SmsBackupRunner.progress
-    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(R.string.settings_backup_subtitle),
             style = MaterialTheme.typography.bodyMedium,

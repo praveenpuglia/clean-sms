@@ -1,5 +1,8 @@
 package com.praveenpuglia.cleansms.ui.inbox
 
+import androidx.compose.material3.BadgedBox
+import com.praveenpuglia.cleansms.WhatsNew
+import com.praveenpuglia.cleansms.ui.NewDot
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
@@ -433,7 +436,9 @@ private fun InboxHeader(
                     }
                     Box {
                         IconButton(onClick = { menuExpanded = true }, modifier = Modifier.testTag(MainInboxTestTags.MORE)) {
-                            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more_options))
+                            BadgedBox(badge = { if (WhatsNew.unseen) NewDot() }) {
+                                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more_options))
+                            }
                         }
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                             DropdownMenuItem(
@@ -460,6 +465,7 @@ private fun InboxHeader(
                                     menuExpanded = false
                                     onOpenSettings()
                                 },
+                                trailingIcon = { if (WhatsNew.unseen) NewDot() },
                             )
                         }
                     }
