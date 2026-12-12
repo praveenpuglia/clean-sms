@@ -11,7 +11,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteException
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.provider.Telephony
 import android.util.Log
 import android.widget.RemoteViews
@@ -239,7 +238,8 @@ class SmsDeliverReceiver : BroadcastReceiver() {
         private fun loadBitmap(context: Context, uriString: String?): Bitmap? {
             if (uriString.isNullOrBlank()) return null
             return try {
-                context.contentResolver.openInputStream(uriString.toUri())?.use(BitmapFactory::decodeStream)
+                // A notification's large icon is 64dp; a contact photo can be several megapixels
+                ScaledBitmaps.decode(context, uriString.toUri(), context.resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width))
             } catch (_: IOException) {
                 null
             } catch (_: SecurityException) {
