@@ -94,6 +94,9 @@
     <string name="nav_messages">Messages</string>
     <string name="nav_highlights">Highlights</string>
     <string name="highlights_experimental">Experimental</string>
+    <string name="highlights_hide_amounts">Hide amounts</string>
+    <string name="highlights_show_amounts">Show amounts</string>
+    <string name="highlights_amount_hidden">Amount hidden</string>
     <string name="highlights_title">Highlights</string>
     <string name="highlights_note">Read from messages on this phone. Nothing leaves it. Highlights is experimental: tap any entry to check it against the message.</string>
     <string name="highlights_loading">Reading bank messages…</string>

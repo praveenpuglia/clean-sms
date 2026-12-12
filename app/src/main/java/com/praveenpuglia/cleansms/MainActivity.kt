@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.praveenpuglia.cleansms.highlights.AmountPrivacy
 import com.praveenpuglia.cleansms.highlights.HighlightsViewModel
 import com.praveenpuglia.cleansms.ui.MainNavigationBar
 import com.praveenpuglia.cleansms.ui.MainTab
@@ -96,6 +97,7 @@ class MainActivity : AppCompatActivity() {
         lastAppliedFontFamily = AppSettings.getFontFamily(this)
         inbox.configure(lastAppliedAllTabEnabled, AppSettings.getDefaultTab(this))
 
+        AmountPrivacy.load(this) // Highlights' privacy mode, before the first frame so a hidden amount never flashes
         setContent {
             CleanSmsTheme {
                 if (showOnboarding) {
