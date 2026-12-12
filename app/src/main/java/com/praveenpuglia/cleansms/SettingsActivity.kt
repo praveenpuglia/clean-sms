@@ -256,7 +256,7 @@ private fun SettingsScreen(
                 SettingsSectionTitle(stringResource(R.string.tab_otp), topPadding = 24.dp)
                 OtpAutoDeleteRow(otpAutoDeleteAfter, countOtpsDeletedNow, onOtpAutoDeleteSaved)
 
-                SettingsSectionTitle(stringResource(R.string.settings_sending), topPadding = 24.dp)
+                SettingsSectionTitle(stringResource(R.string.settings_sending), topPadding = 24.dp, info = stringArrayResource(R.array.settings_sending_info).toList())
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_delivery_reports_title),
                     subtitle = stringResource(R.string.settings_delivery_reports_subtitle),
