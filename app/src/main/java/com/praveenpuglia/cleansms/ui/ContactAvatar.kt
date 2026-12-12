@@ -1,6 +1,5 @@
 package com.praveenpuglia.cleansms.ui
 
-import android.graphics.BitmapFactory
 import androidx.core.net.toUri
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -20,6 +19,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import com.praveenpuglia.cleansms.ScaledBitmaps
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.Text
@@ -36,14 +37,11 @@ fun ContactAvatar(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(null, photoUri) {
+    val sizePx = with(LocalDensity.current) { size.roundToPx() }
+    val bitmap by produceState<ImageBitmap?>(null, photoUri, sizePx) {
         value = photoUri?.let { photo ->
             withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(photo.toUri()).use { stream ->
-                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                    }
-                }.getOrNull()
+                runCatching { ScaledBitmaps.decode(context, photo.toUri(), sizePx)?.asImageBitmap() }.getOrNull()
             }
         }
     }

@@ -79,7 +79,12 @@
     </plurals>
     <string name="settings_sending">Sending</string>
     <string name="settings_delivery_reports_title">Delivery reports</string>
-    <string name="settings_delivery_reports_subtitle">Show when your message reaches the recipient. Some carriers charge for these, especially when roaming. Check your plan if unsure.</string>
+    <string name="settings_delivery_reports_subtitle">Show when your message reaches the recipient.</string>
+    <string-array name="settings_sending_info">
+        <item>Delivery reports come from your carrier, one for each message you send.</item>
+        <item>Some carriers charge for them, especially when roaming. Check your plan if unsure.</item>
+        <item>They\'re off unless you turn them on.</item>
+    </string-array>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_promo_notifications_title">Promotional notifications</string>
     <string name="settings_promo_notifications_subtitle">Show alerts for sales and offers</string>
@@ -94,6 +99,160 @@
     <string name="nav_messages">Messages</string>
     <string name="nav_highlights">Highlights</string>
     <string name="highlights_experimental">Experimental</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="whats_new_dot">New</string>
+    <string name="whats_new_this_version">This version</string>
+    <!-- What's new, newest first. Each array starts with its heading (the version), then its points.
+         Add user-facing points to whats_new_next in the PR that makes the change; the Release workflow
+         (scripts/whats_new.py) renames it to the released version and also sends the points to Play and GitHub. -->
+    <array name="whats_new">
+        <item>@array/whats_new_next</item>
+        <item>@array/whats_new_4_0_0</item>
+        <item>@array/whats_new_3_11_0</item>
+        <item>@array/whats_new_3_10_0</item>
+        <item>@array/whats_new_3_9_0</item>
+        <item>@array/whats_new_3_8_0</item>
+        <item>@array/whats_new_3_7_0</item>
+        <item>@array/whats_new_3_6_0</item>
+        <item>@array/whats_new_3_5_0</item>
+        <item>@array/whats_new_3_4_0</item>
+        <item>@array/whats_new_3_3_0</item>
+        <item>@array/whats_new_3_2_0</item>
+        <item>@array/whats_new_3_1_0</item>
+        <item>@array/whats_new_3_0_0</item>
+        <item>@array/whats_new_2_0_1</item>
+        <item>@array/whats_new_2_0_0</item>
+        <item>@array/whats_new_1_0_0</item>
+    </array>
+    <string-array name="whats_new_next">
+        <item>Upcoming</item>
+        <item>Hide amounts in Highlights with the eye button. Showing them again asks for your phone\'s screen lock.</item>
+        <item>Back up your text messages to a file and import them again from Settings, in the SMS Backup &amp; Restore format most SMS apps read.</item>
+        <item>Settings is now in the Highlights menu too, and What\'s new has a button in the Settings header.</item>
+        <item>Contact photos use less memory.</item>
+    </string-array>
+    <string-array name="whats_new_4_0_0">
+        <item>4.0.0</item>
+        <item>Highlights (experimental): money in and out, read from bank alerts on your phone.</item>
+        <item>Logos for 67 more senders.</item>
+    </string-array>
+    <string-array name="whats_new_3_11_0">
+        <item>3.11.0</item>
+        <item>A compact menu on each message, with Forward and Copy.</item>
+        <item>A new message composer.</item>
+        <item>Cleaner, consistent icons throughout.</item>
+    </string-array>
+    <string-array name="whats_new_3_10_0">
+        <item>3.10.0</item>
+        <item>Delete single messages from a conversation.</item>
+    </string-array>
+    <string-array name="whats_new_3_9_0">
+        <item>3.9.0</item>
+        <item>Delivery reports for sent messages, in Settings › Sending.</item>
+        <item>Search results refresh when you come back from a conversation.</item>
+        <item>Setup waits until background access is really allowed, so messages keep arriving.</item>
+    </string-array>
+    <string-array name="whats_new_3_8_0">
+        <item>3.8.0</item>
+        <item>Press and hold a tab to rearrange the inbox tabs.</item>
+    </string-array>
+    <string-array name="whats_new_3_7_0">
+        <item>3.7.0</item>
+        <item>Delete OTPs automatically, from 1 hour to 30 days after they arrive. Off unless you turn it on.</item>
+    </string-array>
+    <string-array name="whats_new_3_6_0">
+        <item>3.6.0</item>
+        <item>Logos for 9 more brands and 24 more banks.</item>
+        <item>Business senders no longer offer to be saved as a contact.</item>
+    </string-array>
+    <string-array name="whats_new_3_5_0">
+        <item>3.5.0</item>
+        <item>Mark as read from any message notification. Copying an OTP marks it read too.</item>
+        <item>Codes with letters, like F1035A, are recognised as OTPs.</item>
+    </string-array>
+    <string-array name="whats_new_3_4_0">
+        <item>3.4.0</item>
+        <item>Report spam to TRAI.</item>
+        <item>Star messages.</item>
+        <item>Jio\'s SPAM label is recognised.</item>
+    </string-array>
+    <string-array name="whats_new_3_3_0">
+        <item>3.3.0</item>
+        <item>Text boxes stay above the keyboard.</item>
+        <item>Logos for 22 more senders, including government bodies.</item>
+        <item>Vehicle numbers are no longer mistaken for OTPs.</item>
+    </string-array>
+    <string-array name="whats_new_3_2_0">
+        <item>3.2.0</item>
+        <item>Mark selected messages as read.</item>
+        <item>Sender logos for banks and brands.</item>
+        <item>Sent messages show whether they went through.</item>
+        <item>More accurate OTP detection.</item>
+    </string-array>
+    <string-array name="whats_new_3_1_0">
+        <item>3.1.0</item>
+        <item>Stats for nerds, in the inbox menu.</item>
+    </string-array>
+    <string-array name="whats_new_3_0_0">
+        <item>3.0.0</item>
+        <item>A rebuilt, smoother interface.</item>
+    </string-array>
+    <string-array name="whats_new_2_0_1">
+        <item>2.0.1</item>
+        <item>More reliable OTP detection.</item>
+        <item>Train messages no longer show a preview card.</item>
+    </string-array>
+    <string-array name="whats_new_2_0_0">
+        <item>2.0.0</item>
+        <item>An optional All messages tab, in Settings › Organization.</item>
+        <item>Pick a font: Sans Serif, Monospace or your phone\'s own.</item>
+        <item>Mute notifications for promotional messages.</item>
+        <item>Search results show unread messages and which SIM they came to.</item>
+    </string-array>
+    <string-array name="whats_new_1_0_0">
+        <item>1.0.0</item>
+        <item>First release.</item>
+    </string-array>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_subtitle">Save your text messages to a file, or bring them back from one.</string>
+    <string-array name="settings_backup_info">
+        <item>Uses the XML format of SMS Backup &amp; Restore, which most SMS apps can read.</item>
+        <item>Read and unread stay as they were.</item>
+        <item>Imported messages don\'t notify.</item>
+        <item>Messages already on the phone aren\'t added twice.</item>
+        <item>Picture messages (MMS) aren\'t included.</item>
+        <item>Importing needs Clean SMS to be your default SMS app.</item>
+    </string-array>
+    <string name="settings_section_info">About %1$s</string>
+    <string name="settings_backup_export">Export</string>
+    <string name="settings_backup_import">Import</string>
+    <string name="settings_backup_exporting">Exporting %1$d of %2$d…</string>
+    <string name="settings_backup_importing">Importing %1$d of %2$d…</string>
+    <string name="settings_backup_not_default">Set Clean SMS as your default SMS app to import messages. Android lets only that app add them.</string>
+    <string name="settings_backup_failed">Couldn\'t finish. The file may not be an SMS backup, or it couldn\'t be opened.</string>
+    <plurals name="settings_backup_exported">
+        <item quantity="one">Exported %d message.</item>
+        <item quantity="other">Exported %d messages.</item>
+    </plurals>
+    <plurals name="settings_backup_imported">
+        <item quantity="one">Imported %d message.</item>
+        <item quantity="other">Imported %d messages.</item>
+    </plurals>
+    <plurals name="settings_backup_already_there">
+        <item quantity="one">%d was already on the phone.</item>
+        <item quantity="other">%d were already on the phone.</item>
+    </plurals>
+    <plurals name="settings_backup_skipped_mms">
+        <item quantity="one">%d picture message (MMS) skipped.</item>
+        <item quantity="other">%d picture messages (MMS) skipped.</item>
+    </plurals>
+    <plurals name="settings_backup_unreadable">
+        <item quantity="one">%d message couldn\'t be read.</item>
+        <item quantity="other">%d messages couldn\'t be read.</item>
+    </plurals>
+    <string name="highlights_hide_amounts">Hide amounts</string>
+    <string name="highlights_show_amounts">Show amounts</string>
+    <string name="highlights_amount_hidden">Amount hidden</string>
     <string name="highlights_title">Highlights</string>
     <string name="highlights_note">Read from messages on this phone. Nothing leaves it. Highlights is experimental: tap any entry to check it against the message.</string>
     <string name="highlights_loading">Reading bank messages…</string>

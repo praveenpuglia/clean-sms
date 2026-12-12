@@ -19,6 +19,8 @@ object AppSettings {
     private const val KEY_ALL_TAB_ENABLED = "all_tab_enabled"
     private const val KEY_FONT_FAMILY = "font_family"
     private const val KEY_SHOW_SENDER_LOGOS = "show_sender_logos"
+    private const val KEY_HIDE_AMOUNTS = "hide_amounts"
+    private const val KEY_WHATS_NEW_SEEN = "whats_new_seen_version"
     private const val KEY_DELIVERY_REPORTS = "delivery_reports"
     private const val KEY_OTP_AUTO_DELETE_AFTER = "otp_auto_delete_after_ms"
     private const val KEY_TAB_ORDER = "tab_order"
@@ -79,6 +81,22 @@ object AppSettings {
 
     fun getShowSenderLogos(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_SHOW_SENDER_LOGOS, true)
+
+    /** Highlights' privacy mode: amounts shown as ₹••••• (toggled on Highlights itself, not in Settings). */
+    fun getHideAmounts(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_HIDE_AMOUNTS, false)
+
+    fun setHideAmounts(context: Context, hidden: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit { putBoolean(KEY_HIDE_AMOUNTS, hidden) }
+    }
+
+    /** The version code whose What's new was last opened; 0 if never. */
+    fun getWhatsNewSeen(context: Context): Long =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getLong(KEY_WHATS_NEW_SEEN, 0L)
+
+    fun setWhatsNewSeen(context: Context, versionCode: Long) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit { putLong(KEY_WHATS_NEW_SEEN, versionCode) }
+    }
 
     fun setShowSenderLogos(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit { putBoolean(KEY_SHOW_SENDER_LOGOS, enabled) }

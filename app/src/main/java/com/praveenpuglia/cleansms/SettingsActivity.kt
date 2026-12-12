@@ -1,5 +1,14 @@
 package com.praveenpuglia.cleansms
 
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.rotate
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.AnimatedVisibility
+import com.praveenpuglia.cleansms.ui.NewDot
+import androidx.compose.ui.platform.LocalContext
 import android.content.ActivityNotFoundException
 import androidx.core.net.toUri
 import android.content.Context
@@ -11,7 +20,9 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.activity.compose.setContent
+import com.praveenpuglia.cleansms.ui.settings.BackupSection
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
@@ -27,6 +39,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -55,6 +68,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -75,6 +90,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         FontThemeHelper.apply(this)
         super.onCreate(savedInstanceState)
+        WhatsNew.load(this)
         showSettingsContent()
     }
 
@@ -207,7 +223,7 @@ private fun SettingsScreen(
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.systemBarsPadding()) {
-            SettingsHeader(onBack)
+            SettingsHeader(versionName, onBack)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -240,7 +256,7 @@ private fun SettingsScreen(
                 SettingsSectionTitle(stringResource(R.string.tab_otp), topPadding = 24.dp)
                 OtpAutoDeleteRow(otpAutoDeleteAfter, countOtpsDeletedNow, onOtpAutoDeleteSaved)
 
-                SettingsSectionTitle(stringResource(R.string.settings_sending), topPadding = 24.dp)
+                SettingsSectionTitle(stringResource(R.string.settings_sending), topPadding = 24.dp, info = stringArrayResource(R.array.settings_sending_info).toList())
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_delivery_reports_title),
                     subtitle = stringResource(R.string.settings_delivery_reports_subtitle),
@@ -257,6 +273,9 @@ private fun SettingsScreen(
                     testTag = SettingsTestTags.PROMO_NOTIFICATIONS,
                     onCheckedChange = onPromoNotificationsChanged,
                 )
+
+                SettingsSectionTitle(stringResource(R.string.settings_backup), topPadding = 24.dp, info = stringArrayResource(R.array.settings_backup_info).toList())
+                BackupSection()
 
                 SettingsSectionTitle(stringResource(R.string.settings_about), topPadding = 24.dp)
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -285,7 +304,7 @@ private fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsHeader(onBack: () -> Unit) {
+private fun SettingsHeader(versionName: String, onBack: () -> Unit) {
     Surface {
         Column {
             Row(
@@ -306,8 +325,9 @@ private fun SettingsHeader(onBack: () -> Unit) {
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.42.sp,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
                 )
+                WhatsNewButton(versionName)
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
@@ -315,15 +335,123 @@ private fun SettingsHeader(onBack: () -> Unit) {
 }
 
 @Composable
-private fun SettingsSectionTitle(text: String, topPadding: androidx.compose.ui.unit.Dp) {
-    Text(
-        text = text,
-        color = MaterialTheme.colorScheme.primary,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.7.sp,
-        modifier = Modifier.padding(top = topPadding, bottom = 4.dp),
-    )
+private fun SettingsSectionTitle(text: String, topPadding: androidx.compose.ui.unit.Dp, info: List<String>? = null) {
+    // The (i)'s 48dp touch target is taller than the title, so the row gives back the extra 12dp above and below
+    val inset = if (info != null) 12.dp else 0.dp
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = (topPadding - inset).coerceAtLeast(0.dp), bottom = (4.dp - inset).coerceAtLeast(0.dp)),
+    ) {
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.7.sp,
+        )
+        if (info != null) SectionInfo(text, info, Modifier.offset(x = (-8).dp)) // pulls the glyph in to about 8dp after the title
+    }
+}
+
+/** Every version's notes, newest first, one open at a time or more: the installed version starts open (or the newest). */
+@Composable
+private fun Releases(currentVersion: String) {
+    val resources = LocalContext.current.resources
+    val releases = remember {
+        resources.obtainTypedArray(R.array.whats_new).use { versions ->
+            (0 until versions.length()).map { resources.getStringArray(versions.getResourceId(it, 0)) }
+        }.filter { it.size > 1 } // the upcoming release stays out until it has notes
+    }
+    val open = remember {
+        mutableStateListOf(releases.firstOrNull { it.first() == currentVersion }?.first() ?: releases.first().first())
+    }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        releases.forEachIndexed { index, release ->
+            val version = release.first()
+            val expanded = version in open
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable { if (expanded) open.remove(version) else open.add(version) }
+                    .semantics { if (expanded) collapse { open.remove(version) } else expand { open.add(version) } },
+            ) {
+                Text(version, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (version == currentVersion) {
+                    Text(stringResource(R.string.whats_new_this_version), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                Icon(
+                    painterResource(R.drawable.ic_expand_more),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.rotate(if (expanded) 180f else 0f),
+                )
+            }
+            AnimatedVisibility(expanded) {
+                BulletList(release.drop(1), Modifier.padding(bottom = 16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BulletList(points: List<String>, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        points.forEach { point ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("•", modifier = Modifier.clearAndSetSemantics {}) // TalkBack reads the point, not "bullet"
+                Text(point)
+            }
+        }
+    }
+}
+
+/** The header's What's new: this version's changes. Opening it clears the dots that led here after an update. */
+@Composable
+private fun WhatsNewButton(versionName: String) {
+    val context = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = {
+        open = true
+        WhatsNew.markSeen(context)
+    }) {
+        BadgedBox(badge = { if (WhatsNew.unseen) NewDot() }) {
+            Icon(painterResource(R.drawable.ic_new_releases), contentDescription = stringResource(R.string.whats_new))
+        }
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(stringResource(R.string.whats_new)) },
+            text = { Releases(currentVersion = versionName.substringBefore('-')) },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(android.R.string.ok)) } },
+        )
+    }
+}
+
+/** The (i) beside a section title: details that needn't be read to use the section, in a dialog. */
+@Composable
+private fun SectionInfo(title: String, points: List<String>, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = { open = true }, modifier = modifier) {
+        Icon(
+            painterResource(R.drawable.ic_info),
+            contentDescription = stringResource(R.string.settings_section_info, title),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = { BulletList(points) },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(android.R.string.ok)) } },
+        )
+    }
 }
 
 @Composable

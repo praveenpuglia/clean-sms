@@ -5,6 +5,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import com.praveenpuglia.cleansms.highlights.AmountPrivacy
 import com.praveenpuglia.cleansms.highlights.HighlightsViewModel
 import com.praveenpuglia.cleansms.ui.highlights.MoneyScreen
 import com.praveenpuglia.cleansms.ui.theme.CleanSmsTheme
@@ -17,6 +18,7 @@ class MoneyActivity : AppCompatActivity() {
         FontThemeHelper.apply(this)
         AppCompatDelegate.setDefaultNightMode(AppSettings.getThemeMode(this))
         super.onCreate(savedInstanceState)
+        AmountPrivacy.load(this) // before the first frame, so a hidden amount never flashes
         setContent {
             CleanSmsTheme {
                 MoneyScreen(

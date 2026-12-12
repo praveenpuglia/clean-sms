@@ -1,5 +1,7 @@
 package com.praveenpuglia.cleansms.ui.highlights
 
+import com.praveenpuglia.cleansms.WhatsNew
+import com.praveenpuglia.cleansms.ui.NewDot
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -13,6 +15,8 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SmallFloatingActionButton
@@ -57,6 +61,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -75,7 +82,7 @@ import com.praveenpuglia.cleansms.highlights.Direction
 import com.praveenpuglia.cleansms.highlights.Instrument
 import com.praveenpuglia.cleansms.highlights.MoneyEntry
 import com.praveenpuglia.cleansms.highlights.MoneyLedger
-import com.praveenpuglia.cleansms.highlights.formatRupees
+import com.praveenpuglia.cleansms.highlights.AmountPrivacy
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -91,6 +98,7 @@ fun HighlightsScreen(
     loadFailed: Boolean,
     onOpenMoney: () -> Unit,
     onOpenEntry: (MoneyEntry) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.background) {
         LazyColumn(
@@ -98,7 +106,7 @@ fun HighlightsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item { Header() }
+            item { Header(onOpenSettings) }
             item {
                 when {
                     loadFailed -> Text(stringResource(R.string.highlights_load_failed), style = MaterialTheme.typography.bodyMedium)
@@ -111,18 +119,72 @@ fun HighlightsScreen(
 }
 
 @Composable
-private fun Header() {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.highlights_title), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            ExperimentalLabel()
+private fun Header(onOpenSettings: () -> Unit) {
+    // Lined up with the Messages header: title 28dp and icons 20dp from the screen edges (16dp list padding + 4dp)
+    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.highlights_title),
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.42.sp,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+            Box(Modifier.weight(1f).padding(start = 8.dp)) { ExperimentalLabel() }
+            HideAmountsButton()
+            MoreMenu(onOpenSettings)
         }
         Text(
             stringResource(R.string.highlights_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 8.dp, end = 12.dp),
         )
     }
+}
+
+/** Privacy mode's switch: shows or hides every amount on the Highlights screens. */
+@Composable
+private fun HideAmountsButton() {
+    val context = LocalContext.current
+    val hidden = AmountPrivacy.hidden
+    IconButton(onClick = { AmountPrivacy.toggle(context) }) {
+        Icon(
+            painterResource(if (hidden) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+            contentDescription = stringResource(if (hidden) R.string.highlights_show_amounts else R.string.highlights_hide_amounts),
+        )
+    }
+}
+
+/** Highlights' overflow menu: Settings for now, Highlights shortcuts later. */
+@Composable
+private fun MoreMenu(onOpenSettings: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            BadgedBox(badge = { if (WhatsNew.unseen) NewDot() }) {
+                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more_options))
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.settings_title)) },
+                onClick = {
+                    expanded = false
+                    onOpenSettings()
+                },
+                trailingIcon = { if (WhatsNew.unseen) NewDot() },
+            )
+        }
+    }
+}
+
+/** A masked amount reads as "Amount hidden" to TalkBack, not as a row of bullets. */
+@Composable
+private fun Modifier.hiddenAmount(): Modifier {
+    if (!AmountPrivacy.hidden) return this
+    val description = stringResource(R.string.highlights_amount_hidden)
+    return semantics { contentDescription = description }
 }
 
 @Composable
@@ -185,8 +247,8 @@ private fun MoneyCard(entries: List<MoneyEntry>, onOpenMoney: () -> Unit, onOpen
 @Composable
 private fun Totals(spentPaise: Long, receivedPaise: Long, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth()) {
-        Figure(stringResource(R.string.money_spent), formatRupees(spentPaise), MaterialTheme.colorScheme.error, Modifier.weight(1f))
-        Figure(stringResource(R.string.money_received), formatRupees(receivedPaise), creditColor(), Modifier.weight(1f))
+        Figure(stringResource(R.string.money_spent), AmountPrivacy.rupees(spentPaise), MaterialTheme.colorScheme.error, Modifier.weight(1f))
+        Figure(stringResource(R.string.money_received), AmountPrivacy.rupees(receivedPaise), creditColor(), Modifier.weight(1f))
     }
 }
 
@@ -194,7 +256,7 @@ private fun Totals(spentPaise: Long, receivedPaise: Long, modifier: Modifier = M
 private fun Figure(label: String, value: String, color: Color, modifier: Modifier) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = color)
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = color, modifier = Modifier.hiddenAmount())
     }
 }
 
@@ -209,7 +271,7 @@ private fun BalanceRow(balance: AccountBalance) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(formatRupees(balance.balancePaise), style = MaterialTheme.typography.titleMedium)
+        Text(AmountPrivacy.rupees(balance.balancePaise), style = MaterialTheme.typography.titleMedium, modifier = Modifier.hiddenAmount())
     }
 }
 
@@ -264,11 +326,12 @@ private fun MoneyRow(entry: MoneyEntry, timeOnly: Boolean, showAccount: Boolean,
                 Text(stringResource(R.string.money_own_transfer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        val amount = formatRupees(txn.amountPaise)
+        val amount = AmountPrivacy.rupees(txn.amountPaise)
         Text(
             stringResource(if (credit) R.string.money_credit else R.string.money_debit, amount),
             style = MaterialTheme.typography.titleMedium,
             color = amountColor,
+            modifier = Modifier.hiddenAmount(),
         )
     }
 }
@@ -386,6 +449,7 @@ fun MoneyScreen(
                 }
                 Text(stringResource(R.string.highlights_money), fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
                 Box(Modifier.padding(start = 8.dp).weight(1f)) { ExperimentalLabel() }
+                HideAmountsButton()
                 if (entries != null) {
                     IconButton(onClick = { filtering = true }) {
                         BadgedBox(badge = { if (filtered) Badge() }) {
