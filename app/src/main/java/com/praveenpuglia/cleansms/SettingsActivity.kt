@@ -11,6 +11,7 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.activity.compose.setContent
+import com.praveenpuglia.cleansms.ui.settings.BackupSection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -257,6 +258,9 @@ private fun SettingsScreen(
                     testTag = SettingsTestTags.PROMO_NOTIFICATIONS,
                     onCheckedChange = onPromoNotificationsChanged,
                 )
+
+                SettingsSectionTitle(stringResource(R.string.settings_backup), topPadding = 24.dp)
+                BackupSection()
 
                 SettingsSectionTitle(stringResource(R.string.settings_about), topPadding = 24.dp)
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {

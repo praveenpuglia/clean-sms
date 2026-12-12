@@ -94,6 +94,34 @@
     <string name="nav_messages">Messages</string>
     <string name="nav_highlights">Highlights</string>
     <string name="highlights_experimental">Experimental</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_subtitle">Save all your text messages to a file, or bring them back from one. Uses the XML format of SMS Backup &amp; Restore, which most SMS apps can read. Read and unread stay as they were, and restored messages don\'t notify. Picture messages (MMS) aren\'t included.</string>
+    <string name="settings_backup_export">Export</string>
+    <string name="settings_backup_import">Import</string>
+    <string name="settings_backup_exporting">Exporting %1$d of %2$d…</string>
+    <string name="settings_backup_importing">Importing %1$d of %2$d…</string>
+    <string name="settings_backup_not_default">Set Clean SMS as your default SMS app to import messages. Android lets only that app add them.</string>
+    <string name="settings_backup_failed">Couldn\'t finish. The file may not be an SMS backup, or it couldn\'t be opened.</string>
+    <plurals name="settings_backup_exported">
+        <item quantity="one">Exported %d message.</item>
+        <item quantity="other">Exported %d messages.</item>
+    </plurals>
+    <plurals name="settings_backup_imported">
+        <item quantity="one">Imported %d message.</item>
+        <item quantity="other">Imported %d messages.</item>
+    </plurals>
+    <plurals name="settings_backup_already_there">
+        <item quantity="one">%d was already on the phone.</item>
+        <item quantity="other">%d were already on the phone.</item>
+    </plurals>
+    <plurals name="settings_backup_skipped_mms">
+        <item quantity="one">%d picture message (MMS) skipped.</item>
+        <item quantity="other">%d picture messages (MMS) skipped.</item>
+    </plurals>
+    <plurals name="settings_backup_unreadable">
+        <item quantity="one">%d message couldn\'t be read.</item>
+        <item quantity="other">%d messages couldn\'t be read.</item>
+    </plurals>
     <string name="highlights_hide_amounts">Hide amounts</string>
     <string name="highlights_show_amounts">Show amounts</string>
     <string name="highlights_amount_hidden">Amount hidden</string>
