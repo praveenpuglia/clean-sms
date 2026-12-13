@@ -221,9 +221,13 @@ Enduring rules that govern all changes. PR descriptions should call out any devi
 scripts/e2e-smoke.sh
 ```
 
-### Local CI signoff
-GitHub Actions never run automatically (PR Tests is manual-only, via workflow_dispatch). Merging to `main` requires the local signoffs. Run the checks locally and post them to the PR as `signoff/unit` and `signoff/emulator` (needs `gh extension install basecamp/gh-signoff`, a running emulator, a clean tree and a pushed HEAD):
+### Signoff
+Merging to `main` requires the statuses `signoff/unit` and `signoff/emulator` on the PR's head commit. GitHub Actions never run automatically, so post them one of two ways:
 ```bash
+# On GitHub (no local emulator needed): PR Tests runs both and posts both statuses to the tested commit
+gh workflow run pr-tests.yml -f ref=<branch>
+
+# Locally (needs `gh extension install basecamp/gh-signoff`, a running emulator, a clean tree and a pushed HEAD)
 scripts/signoff.sh            # both
 scripts/signoff.sh unit       # unit tests + lint only
 ```

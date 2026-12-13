@@ -1,12 +1,23 @@
 name: PR Tests
 
-# Manual only. PRs are verified locally with scripts/signoff.sh (signoff/unit, signoff/emulator),
-# which the main branch ruleset requires before merging.
+# Manual only: Actions → PR Tests → Run workflow, or
+#   gh workflow run pr-tests.yml -f ref=<branch>
+# Each job posts its result to the tested commit as signoff/unit or signoff/emulator, the statuses
+# the main branch ruleset requires. scripts/signoff.sh posts the same statuses from a local run.
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to test. Empty tests the branch the workflow runs from.
+        required: false
 
 permissions:
   contents: read
+  statuses: write
+
+env:
+  # What the status links to, so a reviewer can open the run that passed or failed.
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
   unit-tests:
@@ -15,52 +26,122 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
 
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests and lint
+        run: ./gradlew testDebugUnitTest lintDebug --stacktrace
+
+      - name: Post signoff/unit
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh api "repos/${{ github.repository }}/statuses/$(git rev-parse HEAD)"
+          -f state=${{ job.status == 'success' && 'success' || 'failure' }}
+          -f context=signoff/unit -f description="GitHub: unit tests + lint" -f target_url="$RUN_URL"
 
   emulator-tests:
     name: Emulator Tests
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      API_LEVEL: 35
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+
+      - uses: gradle/actions/setup-gradle@v4
 
       - name: Enable KVM
         run: sudo chmod 666 /dev/kvm
 
-      - name: Run instrumented tests
+      # Compile while no emulator is running; the test step then only installs and runs.
+      - name: Build app and test APKs
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
+
+      # A booted-emulator snapshot, so later runs resume it instead of cold-booting.
+      - name: Restore AVD snapshot
+        uses: actions/cache/restore@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}-pixel_6-google_apis
+
+      - name: Create AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ env.API_LEVEL }}
           arch: x86_64
           profile: pixel_6
           target: google_apis
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Created AVD snapshot"
+
+      # Saved right away, so a failing test run still leaves the snapshot for the next run.
+      - name: Save AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: ${{ steps.avd-cache.outputs.cache-primary-key }}
+
+      # Same checks as scripts/signoff.sh emulator: instrumented tests, then the modem SMS smoke test.
+      # The keyboard tests need the on-screen keyboard even with the emulator's hardware keyboard, and a
+      # "not responding" dialog on a slow CI emulator takes window focus from the app under test.
+      - name: Run instrumented tests and e2e smoke
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: |
+            adb shell settings put secure show_ime_with_hard_keyboard 1
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            ./gradlew connectedDebugAndroidTest --stacktrace && scripts/e2e-smoke.sh || { adb logcat -d > logcat.txt; exit 1; }
 
       - name: Upload instrumented-test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: instrumented-test-report
-          path: app/build/reports/androidTests/connected/debug
+          path: |
+            app/build/reports/androidTests/connected/debug
+            logcat.txt
           if-no-files-found: ignore
+
+      - name: Post signoff/emulator
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh api "repos/${{ github.repository }}/statuses/$(git rev-parse HEAD)"
+          -f state=${{ job.status == 'success' && 'success' || 'failure' }}
+          -f context=signoff/emulator -f description="GitHub: instrumented tests + e2e smoke" -f target_url="$RUN_URL"
