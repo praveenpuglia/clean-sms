@@ -127,7 +127,7 @@
     </array>
     <string-array name="whats_new_next">
         <item>Upcoming</item>
-        <item>Like Clean SMS? You can now support it with a UPI donation from Settings › About.</item>
+        <item>Like Clean SMS? You can now support it with a UPI tip from Settings › About.</item>
     </string-array>
     <string-array name="whats_new_4_1_0">
         <item>4.1.0</item>
@@ -219,8 +219,8 @@
         <item>First release.</item>
     </string-array>
     <string name="settings_donate_title">Support Clean SMS</string>
-    <string name="settings_donate_subtitle">Donate any amount by UPI to %1$s</string>
-    <string name="settings_donate_action">donate by UPI</string>
+    <string name="settings_donate_subtitle">Send a tip of any amount by UPI to %1$s</string>
+    <string name="settings_donate_action">tip by UPI</string>
     <string name="settings_donate_copy_action">copy the UPI ID</string>
     <string name="settings_donate_no_upi_app">No UPI app on this phone, so the UPI ID was copied. Pay it from any UPI app.</string>
     <string name="settings_backup">Backup</string>
