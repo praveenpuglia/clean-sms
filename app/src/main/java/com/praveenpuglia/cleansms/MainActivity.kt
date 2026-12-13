@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.praveenpuglia.cleansms.highlights.AmountPrivacy
 import com.praveenpuglia.cleansms.highlights.HighlightsViewModel
 import com.praveenpuglia.cleansms.ui.MainNavigationBar
@@ -229,6 +231,8 @@ class MainActivity : AppCompatActivity() {
     @Composable
     private fun MainContent() {
         Scaffold(
+            // Lets the baseline profile generator (UiAutomator) find composables by their test tags
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
             contentWindowInsets = WindowInsets(0),
             bottomBar = {
                 if (!inbox.searchMode && !inbox.selectionMode) MainNavigationBar(mainTab, ::selectTab)

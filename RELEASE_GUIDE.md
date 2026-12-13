@@ -35,6 +35,7 @@
 Releases are started by hand; nothing runs on push or tag.
 
 1. Make sure everything to ship is merged to `main` (merges require the local signoffs, see `scripts/signoff.sh`).
+   Include a fresh baseline profile: run `scripts/baseline-profile.sh` on the emulator and commit `app/src/release/generated/baselineProfiles`. Its rules match exact method signatures, so a stale profile covers less of the app with every release.
 2. Go to **GitHub Repository → Actions → Release → Run workflow**.
 3. Pick the **Version bump**:
    - `auto` (default): derived from Conventional Commits since the last tag. A breaking change (`feat!:` or `BREAKING CHANGE`) bumps major, any `feat:` bumps minor, anything else bumps patch.

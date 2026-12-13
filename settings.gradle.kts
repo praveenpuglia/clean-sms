@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Clean SMS"
 include(":app")
+include(":baselineprofile")
  

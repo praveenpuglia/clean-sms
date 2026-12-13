@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="2" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-13T13:17:56" hostname="localhost">
+  <testsuite name="com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator" tests="2" failures="0" errors="0" skipped="0" time="164.877" timestamp="2026-12-13T13:17:56" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="startup" classname="com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator" time="50.893" />
+    <testcase name="commonJourneys" classname="com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator" time="113.984" />
+  </testsuite>
+</testsuites>
