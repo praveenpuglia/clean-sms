@@ -76,8 +76,8 @@ jobs:
         run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
 
       # A booted-emulator snapshot, so later runs resume it instead of cold-booting.
-      - name: AVD cache
-        uses: actions/cache@v4
+      - name: Restore AVD snapshot
+        uses: actions/cache/restore@v4
         id: avd-cache
         with:
           path: |
@@ -98,7 +98,19 @@ jobs:
           disable-animations: false
           script: echo "Created AVD snapshot"
 
+      # Saved right away, so a failing test run still leaves the snapshot for the next run.
+      - name: Save AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: ${{ steps.avd-cache.outputs.cache-primary-key }}
+
       # Same checks as scripts/signoff.sh emulator: instrumented tests, then the modem SMS smoke test.
+      # The keyboard tests need the on-screen keyboard even with the emulator's hardware keyboard, and a
+      # "not responding" dialog on a slow CI emulator takes window focus from the app under test.
       - name: Run instrumented tests and e2e smoke
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -109,14 +121,20 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest --stacktrace && scripts/e2e-smoke.sh
+          script: |
+            adb shell settings put secure show_ime_with_hard_keyboard 1
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            ./gradlew connectedDebugAndroidTest --stacktrace && scripts/e2e-smoke.sh || { adb logcat -d > logcat.txt; exit 1; }
 
       - name: Upload instrumented-test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: instrumented-test-report
-          path: app/build/reports/androidTests/connected/debug
+          path: |
+            app/build/reports/androidTests/connected/debug
+            logcat.txt
           if-no-files-found: ignore
 
       - name: Post signoff/emulator
