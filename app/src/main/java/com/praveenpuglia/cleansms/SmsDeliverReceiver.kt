@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteException
 import android.graphics.Bitmap
+import android.os.Bundle
 import android.provider.Telephony
 import android.util.Log
 import android.widget.RemoteViews
@@ -139,6 +140,7 @@ class SmsDeliverReceiver : BroadcastReceiver() {
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
+                .addExtras(Bundle().apply { putLong(MarkReadReceiver.EXTRA_THREAD_ID, threadId) })
                 .setContentIntent(createThreadDetailPendingIntent(context, threadId, address, title, photoUri, category, lookupUri))
 
             if (isOtp) {

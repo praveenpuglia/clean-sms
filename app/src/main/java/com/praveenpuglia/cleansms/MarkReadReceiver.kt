@@ -1,5 +1,6 @@
 package com.praveenpuglia.cleansms
 
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.ContentValues
 import android.content.Context
@@ -52,6 +53,31 @@ open class MarkReadReceiver : BroadcastReceiver() {
             } catch (error: RuntimeException) {
                 Log.w(TAG, "Failed to mark thread read: ${error.javaClass.simpleName}")
             }
+            dismissSettledNotifications(context)
+        }
+
+        /**
+         * Dismisses message notifications whose thread has no unread SMS left, after the messages
+         * were read or deleted in the app. Blocking: call off the main thread.
+         */
+        fun dismissSettledNotifications(context: Context) {
+            val notifications = context.getSystemService(NotificationManager::class.java) ?: return
+            notifications.activeNotifications.forEach { posted ->
+                val threadId = posted.notification.extras.getLong(EXTRA_THREAD_ID, -1L)
+                if (threadId >= 0 && !hasUnread(context, threadId)) notifications.cancel(posted.tag, posted.id)
+            }
+        }
+
+        private fun hasUnread(context: Context, threadId: Long): Boolean = try {
+            context.contentResolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                arrayOf(Telephony.Sms._ID),
+                "thread_id = ? AND read = 0",
+                arrayOf(threadId.toString()),
+                null,
+            )?.use { it.moveToFirst() } ?: true
+        } catch (error: SecurityException) {
+            true // can't tell, so keep the notification
         }
     }
 }
