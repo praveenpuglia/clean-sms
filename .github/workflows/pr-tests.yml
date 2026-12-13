@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Branch, tag or SHA to test (default: the branch the workflow runs from)
+        description: Branch, tag or SHA to test. Empty tests the branch the workflow runs from.
         required: false
 
 permissions:
