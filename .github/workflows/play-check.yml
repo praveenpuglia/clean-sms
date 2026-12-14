@@ -1,0 +1,74 @@
+name: Play Check
+
+# Tests the Google Play upload credentials without releasing: which service account the
+# SERVICE_ACCOUNT_JSON key belongs to, and whether it may open an edit for the app (the first call
+# of every upload) and read the internal track. The edit is discarded; nothing is uploaded.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PACKAGE: com.praveenpuglia.cleansms
+
+jobs:
+  check:
+    name: Check Play access
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show the service account
+        env:
+          SA_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$SA_JSON" ] || { echo "::error::SERVICE_ACCOUNT_JSON secret is missing"; exit 1; }
+          EMAIL=$(jq -r .client_email <<< "$SA_JSON") || { echo "::error::SERVICE_ACCOUNT_JSON is not a JSON key file"; exit 1; }
+          echo "Service account: $EMAIL" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Google Cloud project: $(jq -r .project_id <<< "$SA_JSON")" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Get an access token
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+
+      - name: Open an edit, read the internal track, discard the edit
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -uo pipefail
+          API="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE/edits"
+          call() { curl -sS -H "Authorization: Bearer $TOKEN" -w '\n%{http_code}' "$@"; }
+          explain() {
+            local message=$1
+            echo "::error::$message"
+            case "$message" in
+              *"has not been used in project"*|*"is disabled"*)
+                echo "Enable the Google Play Android Developer API in the key's Cloud project (link above), wait a few minutes, rerun." ;;
+              *"caller does not have permission"*)
+                echo "The service account above has no access to $PACKAGE in Play Console. Play Console > Users and permissions >"
+                echo "invite that exact email (or edit it if listed), App permissions > add Clean SMS with 'View app information'"
+                echo "and 'Release apps to testing tracks', then Invite/Apply. Check the key belongs to that account." ;;
+              *"not found"*|*"Package not found"*)
+                echo "No app $PACKAGE in the developer account that invited this service account." ;;
+            esac
+            exit 1
+          }
+
+          RESPONSE=$(call -X POST "$API")
+          STATUS=$(tail -n1 <<< "$RESPONSE"); BODY=$(sed '$d' <<< "$RESPONSE")
+          [ "$STATUS" = 200 ] || explain "Opening an edit failed ($STATUS): $(jq -r '.error.message // .' <<< "$BODY")"
+          EDIT=$(jq -r .id <<< "$BODY")
+          echo "Opened edit $EDIT"
+
+          RESPONSE=$(call "$API/$EDIT/tracks/internal")
+          STATUS=$(tail -n1 <<< "$RESPONSE"); BODY=$(sed '$d' <<< "$RESPONSE")
+          call -X DELETE "$API/$EDIT" >/dev/null
+          [ "$STATUS" = 200 ] || explain "Reading the internal track failed ($STATUS): $(jq -r '.error.message // .' <<< "$BODY")"
+
+          echo "Internal track releases:"
+          jq -r '.releases[]? | "  \(.name // "-") \(.status) versionCodes=\(.versionCodes // [] | join(","))"' <<< "$BODY"
+          echo "Play access OK: uploads to the internal track should work." | tee -a "$GITHUB_STEP_SUMMARY"
