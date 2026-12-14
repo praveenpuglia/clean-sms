@@ -107,6 +107,7 @@
          (scripts/whats_new.py) renames it to the released version and also sends the points to Play and GitHub. -->
     <array name="whats_new">
         <item>@array/whats_new_next</item>
+        <item>@array/whats_new_4_2_2</item>
         <item>@array/whats_new_4_2_1</item>
         <item>@array/whats_new_4_2_0</item>
         <item>@array/whats_new_4_1_0</item>
@@ -129,6 +130,9 @@
     </array>
     <string-array name="whats_new_next">
         <item>Upcoming</item>
+    </string-array>
+    <string-array name="whats_new_4_2_2">
+        <item>4.2.2</item>
         <item>The UPI tip in Settings › About now shows a QR code to scan, and a button to copy the UPI ID.</item>
     </string-array>
     <string-array name="whats_new_4_2_1">
