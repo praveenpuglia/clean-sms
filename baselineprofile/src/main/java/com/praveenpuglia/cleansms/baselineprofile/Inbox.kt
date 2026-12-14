@@ -2,6 +2,9 @@ package com.praveenpuglia.cleansms.baselineprofile
 
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 
 internal const val PACKAGE = "com.praveenpuglia.cleansms"
@@ -19,9 +22,26 @@ internal fun MacrobenchmarkScope.grantInboxAccess() {
 
 /** Waits for the inbox, getting past first-run onboarding and the tab hint. */
 internal fun MacrobenchmarkScope.waitForInbox() {
-    device.findObject(By.text("Continue"))?.click() // onboarding, first run only
+    onObject(By.text("Continue")) { it.click() } // onboarding, first run only
     check(device.wait(Until.hasObject(By.res(TABS)), TIMEOUT_MS)) { "Inbox did not open" }
-    device.findObject(By.text("Got it"))?.click() // tab reorder hint, first run only
+    onObject(By.text("Got it")) { it.click() } // tab reorder hint, first run only
+}
+
+/**
+ * Runs [action] on the element [selector] finds, if it's on screen. A recomposition can replace the
+ * element between finding and acting on it (slow CI emulators), so it finds it again and retries.
+ */
+internal fun MacrobenchmarkScope.onObject(selector: BySelector, action: (UiObject2) -> Unit): Boolean {
+    repeat(3) {
+        val target = device.findObject(selector) ?: return false
+        try {
+            action(target)
+            return true
+        } catch (_: StaleObjectException) {
+            device.waitForIdle()
+        }
+    }
+    return false
 }
 
 internal fun MacrobenchmarkScope.openInbox() {

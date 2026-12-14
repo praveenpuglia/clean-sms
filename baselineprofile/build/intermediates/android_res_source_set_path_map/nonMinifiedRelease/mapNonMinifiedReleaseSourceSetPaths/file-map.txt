@@ -1,8 +1,0 @@
-com.praveenpuglia.cleansms.baselineprofile-pngs-0 /Users/praveen/code/experiments/clean-sms/baselineprofile/build/generated/res/pngs/nonMinifiedRelease
-com.praveenpuglia.cleansms.baselineprofile-updated_navigation_xml-1 /Users/praveen/code/experiments/clean-sms/baselineprofile/build/generated/updated_navigation_xml/nonMinifiedRelease
-com.praveenpuglia.cleansms.baselineprofile-packageNonMinifiedReleaseResources-2 /Users/praveen/code/experiments/clean-sms/baselineprofile/build/intermediates/incremental/nonMinifiedRelease/packageNonMinifiedReleaseResources/merged.dir
-com.praveenpuglia.cleansms.baselineprofile-packageNonMinifiedReleaseResources-3 /Users/praveen/code/experiments/clean-sms/baselineprofile/build/intermediates/incremental/nonMinifiedRelease/packageNonMinifiedReleaseResources/stripped.dir
-com.praveenpuglia.cleansms.baselineprofile-nonMinifiedRelease-4 /Users/praveen/code/experiments/clean-sms/baselineprofile/build/intermediates/merged_res/nonMinifiedRelease/mergeNonMinifiedReleaseResources
-com.praveenpuglia.cleansms.baselineprofile-main-5 /Users/praveen/code/experiments/clean-sms/baselineprofile/src/main/res
-com.praveenpuglia.cleansms.baselineprofile-nonMinifiedRelease-6 /Users/praveen/code/experiments/clean-sms/baselineprofile/src/nonMinifiedRelease/res
-gradleHome-0 /Users/praveen/.gradle

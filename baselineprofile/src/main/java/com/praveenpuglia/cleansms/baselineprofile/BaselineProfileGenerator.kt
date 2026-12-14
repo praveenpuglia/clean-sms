@@ -35,22 +35,16 @@ class BaselineProfileGenerator {
             device.swipe(width * 4 / 5, height / 2, width / 5, height / 2, 20)
             device.waitForIdle()
         }
-        device.findObject(By.res("main_tab_0"))?.click()
+        onObject(By.res("main_tab_0")) { it.click() }
         device.waitForIdle()
-        device.findObject(By.scrollable(true))?.run {
-            fling(Direction.DOWN)
-            fling(Direction.UP)
-        }
-        device.findObject(By.res(Pattern.compile("main_thread_\\d+")))?.let { thread ->
-            thread.click()
+        onObject(By.scrollable(true)) { it.fling(Direction.DOWN) }
+        onObject(By.scrollable(true)) { it.fling(Direction.UP) }
+        if (onObject(By.res(Pattern.compile("main_thread_\\d+"))) { it.click() }) {
             device.waitForIdle()
-            device.findObject(By.scrollable(true))?.fling(Direction.UP)
+            onObject(By.scrollable(true)) { it.fling(Direction.UP) }
             device.pressBack()
             device.wait(Until.hasObject(By.res(TABS)), TIMEOUT_MS)
         }
-        device.findObject(By.text("Highlights"))?.let {
-            it.click()
-            device.waitForIdle()
-        }
+        if (onObject(By.text("Highlights")) { it.click() }) device.waitForIdle()
     }
 }
