@@ -25,8 +25,8 @@ android {
         applicationId = "com.praveenpuglia.cleansms"
         minSdk = 33
         targetSdk = 36
-        versionCode = 40202
-        versionName = "4.2.2"
+        versionCode = 40300
+        versionName = "4.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

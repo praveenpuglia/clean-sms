@@ -107,6 +107,7 @@
          (scripts/whats_new.py) renames it to the released version and also sends the points to Play and GitHub. -->
     <array name="whats_new">
         <item>@array/whats_new_next</item>
+        <item>@array/whats_new_4_3_0</item>
         <item>@array/whats_new_4_2_2</item>
         <item>@array/whats_new_4_2_1</item>
         <item>@array/whats_new_4_2_0</item>
@@ -130,6 +131,9 @@
     </array>
     <string-array name="whats_new_next">
         <item>Upcoming</item>
+    </string-array>
+    <string-array name="whats_new_4_3_0">
+        <item>4.3.0</item>
         <item>A livelier look: springier motion, bolder titles, rows that slide into place, and screens that glide in and out.</item>
         <item>Selecting messages brings up a floating toolbar for mark as read and delete.</item>
         <item>Titles, names and codes now use the font\'s real bold.</item>
