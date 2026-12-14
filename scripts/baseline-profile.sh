@@ -11,6 +11,7 @@ export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5554}"
 # The generator installs com.praveenpuglia.cleansms itself; never let that replace the Play build on a phone
 [[ $ANDROID_SERIAL == emulator-* ]] || { echo "Run on an emulator, not $ANDROID_SERIAL"; exit 1; }
 OUT=app/src/release/generated/baselineProfiles
+PKG=com.praveenpuglia.cleansms.baselineprofile
 
 # Give the journeys threads to open: seed through the debug build, which shares the SMS provider
 D=com.praveenpuglia.cleansms.debug
@@ -27,7 +28,8 @@ if [[ ${1:-} == --benchmark ]]; then
   # Emulator timings are only indicative; compare the two runs against each other
   ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest \
     -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark \
-    -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+    -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR \
+    -Pandroid.testInstrumentationRunnerArguments.class=$PKG.StartupBenchmark
   find baselineprofile/build/outputs/connected_android_test_additional_output/benchmarkRelease -name '*benchmarkData.json' \
     -exec python3 -c '
 import json, sys
@@ -38,7 +40,8 @@ for b in json.load(open(sys.argv[1]))["benchmarks"]:
   exit
 fi
 
-./gradlew :app:generateBaselineProfile
+# Only the generator: the benchmark class would also run, skipping itself as an assumption failure
+./gradlew :app:generateBaselineProfile -Pandroid.testInstrumentationRunnerArguments.class=$PKG.BaselineProfileGenerator
 # A run that collects nothing leaves no rules; never ship (or commit) that in place of the last good profile
 if [[ ! -s $OUT/baseline-prof.txt || ! -s $OUT/startup-prof.txt ]]; then
   git checkout -- "$OUT" 2>/dev/null || true
