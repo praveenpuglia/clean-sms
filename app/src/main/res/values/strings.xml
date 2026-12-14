@@ -132,7 +132,6 @@
         <item>Upcoming</item>
         <item>A livelier look: springier motion, bolder titles, rows that slide into place, and screens that glide in and out.</item>
         <item>Selecting messages brings up a floating toolbar for mark as read and delete.</item>
-        <item>Opening a conversation carries its picture and name up into the header.</item>
         <item>Titles, names and codes now use the font\'s real bold.</item>
     </string-array>
     <string-array name="whats_new_4_2_2">

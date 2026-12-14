@@ -26,12 +26,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.ui.zIndex
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.withFrameNanos
-import com.praveenpuglia.cleansms.ui.flyFrom
-import com.praveenpuglia.cleansms.ui.OpenOrigin
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -133,7 +127,6 @@ object ThreadDetailTestTags {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ThreadDetailScreen(
-    openOrigin: OpenOrigin? = null,
     contactName: String?,
     contactAddress: String?,
     contactPhotoUri: String?,
@@ -220,9 +213,6 @@ fun ThreadDetailScreen(
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             ThreadHeader(
-                // Drawn above the message list, so the flying avatar and name pass over it
-                modifier = Modifier.zIndex(1f),
-                openOrigin = openOrigin,
                 contactName = contactName,
                 contactAddress = contactAddress,
                 contactPhotoUri = contactPhotoUri,
@@ -285,8 +275,6 @@ fun ThreadDetailScreen(
 
 @Composable
 private fun ThreadHeader(
-    modifier: Modifier,
-    openOrigin: OpenOrigin?,
     contactName: String?,
     contactAddress: String?,
     contactPhotoUri: String?,
@@ -298,18 +286,8 @@ private fun ThreadHeader(
     val label = contactName ?: contactAddress ?: stringResource(R.string.thread_unknown_contact)
     val context = LocalContext.current
     val (avatarBackground, avatarForeground) = remember(label) { AvatarColorResolver.resolve(context, label) }
-    // Opened from an inbox row: the avatar and name fly from where they were in the row into this header
-    val flight = remember { Animatable(if (openOrigin != null) 0f else 1f) }
-    val flightSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    LaunchedEffect(Unit) {
-        if (flight.value < 1f) {
-            withFrameNanos { } // after the first layout, so both elements know where they land
-            flight.animateTo(1f, flightSpec)
-        }
-    }
-    // A plain background rather than a Surface, which would clip the avatar and name while they fly in from below
-    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        Column(modifier.background(MaterialTheme.colorScheme.surface)) {
+    Surface {
+        Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -320,19 +298,16 @@ private fun ThreadHeader(
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.settings_back))
                 }
                 val avatarDescription = stringResource(R.string.thread_contact_avatar)
-                // Wrapped: the avatar clips itself to its circle, so the flight moves it from outside
-                Box(Modifier.flyFrom(openOrigin?.avatar) { flight.value }) {
-                    ContactAvatar(
-                        label = label,
-                        photoUri = contactPhotoUri,
-                        size = 48.dp,
-                        background = Color(avatarBackground),
-                        foreground = Color(avatarForeground),
-                        modifier = Modifier
-                            .clickable(onClick = onAvatarClick)
-                            .semantics { contentDescription = avatarDescription },
-                    )
-                }
+                ContactAvatar(
+                    label = label,
+                    photoUri = contactPhotoUri,
+                    size = 48.dp,
+                    background = Color(avatarBackground),
+                    foreground = Color(avatarForeground),
+                    modifier = Modifier
+                        .clickable(onClick = onAvatarClick)
+                        .semantics { contentDescription = avatarDescription },
+                )
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -343,7 +318,7 @@ private fun ThreadHeader(
                         style = MaterialTheme.typography.titleLargeEmphasized,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.flyFrom(openOrigin?.name) { flight.value }.testTag(ThreadDetailTestTags.CONTACT_NAME),
+                        modifier = Modifier.testTag(ThreadDetailTestTags.CONTACT_NAME),
                     )
                     if (contactName != null && contactAddress != null) {
                         Text(

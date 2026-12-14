@@ -111,10 +111,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.toShape
 import com.praveenpuglia.cleansms.ui.EmptyStateShape
-import com.praveenpuglia.cleansms.ui.OpenOrigin
-import com.praveenpuglia.cleansms.ui.OriginTracker
-import com.praveenpuglia.cleansms.ui.trackAvatar
-import com.praveenpuglia.cleansms.ui.trackName
 import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -1033,15 +1029,12 @@ private fun ThreadRow(
     onAvatarClick: (ThreadItem) -> Unit,
     onLongClick: (ThreadItem) -> Unit,
 ) {
-    val origin = remember { OriginTracker() }
     SelectableRowSurface(selected) {
         Row(
-            modifier = Modifier.fillMaxWidth()
-                .combinedClickable(onClick = { OpenOrigin.capture(item.threadId, origin); onClick(item) }, onLongClick = { onLongClick(item) })
+            modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { onClick(item) }, onLongClick = { onLongClick(item) })
                 .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 22.dp).testTag(MainInboxTestTags.thread(item.threadId)),
         ) {
             InboxAvatar(
-                modifier = Modifier.trackAvatar(origin),
                 label = item.contactName ?: item.nameOrAddress,
                 photoUri = item.contactPhotoUri,
                 unread = item.hasUnread,
@@ -1060,7 +1053,7 @@ private fun ThreadRow(
                             style = if (item.hasUnread) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false).trackName(origin),
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         if (item.hasUnread) {
                             // M3 badge: a circle for one digit, growing into a pill for more.
@@ -1105,23 +1098,20 @@ private fun OtpList(
         itemsIndexed(items, key = { _, item -> item.messageId }) { index, item ->
           Column(Modifier.animateItem()) {
             val selected = item.messageId in selectedIds
-            val origin = remember { OriginTracker() }
             SelectableRowSurface(selected) {
                 Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .combinedClickable(onClick = { OpenOrigin.capture(item.threadId, origin); onClick(item) }, onLongClick = { onLongClick(item) })
+                    modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { onClick(item) }, onLongClick = { onLongClick(item) })
                         .padding(12.dp).testTag(MainInboxTestTags.otp(item.messageId)),
                 ) {
                     InboxAvatar(
-                        modifier = Modifier.trackAvatar(origin),
-                        label = item.contactName ?: item.address,
-                        photoUri = item.contactPhotoUri,
-                        unread = item.isUnread,
-                        selected = selected,
-                        spam = false,
-                        enabled = selectionMode || item.hasSavedContact,
-                        onClick = { onAvatarClick(item) },
-                        onLongClick = { onLongClick(item) },
+                        item.contactName ?: item.address,
+                        item.contactPhotoUri,
+                        item.isUnread,
+                        selected,
+                        false,
+                        selectionMode || item.hasSavedContact,
+                        { onAvatarClick(item) },
+                        { onLongClick(item) },
                     )
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1130,7 +1120,7 @@ private fun OtpList(
                                 style = if (item.isUnread) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.bodyLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).trackName(origin),
+                                modifier = Modifier.weight(1f),
                             )
                             Text(formatInboxDate(item.date), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 8.dp))
                             if (item.simSlot != null || item.subscriptionId != null) {
@@ -1182,12 +1172,10 @@ private fun MessageList(
     FollowNewItemsAtTop(state, items.firstOrNull()?.messageId)
     LazyColumn(state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp), modifier = modifier.padding(horizontal = 16.dp)) {
         itemsIndexed(items, key = { _, item -> item.messageId }) { _, item ->
-            val origin = remember { OriginTracker() }
             Row(
-                modifier = Modifier.animateItem().fillMaxWidth().clip(MaterialTheme.shapes.large)
-                    .clickable { OpenOrigin.capture(item.threadId, origin); onClick(item) }.padding(12.dp).testTag(MainInboxTestTags.message(item.messageId)),
+                modifier = Modifier.animateItem().fillMaxWidth().clip(MaterialTheme.shapes.large).clickable { onClick(item) }.padding(12.dp).testTag(MainInboxTestTags.message(item.messageId)),
             ) {
-                SearchAvatar(item, Modifier.trackAvatar(origin))
+                SearchAvatar(item)
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -1195,7 +1183,7 @@ private fun MessageList(
                             style = if (item.isUnread) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).trackName(origin),
+                            modifier = Modifier.weight(1f),
                         )
                         Text(formatInboxDate(item.date), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 8.dp))
                         if (item.simSlot != null || item.subscriptionId != null) {
@@ -1217,7 +1205,6 @@ private fun MessageList(
 
 @Composable
 private fun InboxAvatar(
-    modifier: Modifier = Modifier,
     label: String,
     photoUri: String?,
     unread: Boolean,
@@ -1231,7 +1218,7 @@ private fun InboxAvatar(
     val (background, foreground) = remember(label) { AvatarColorResolver.resolve(context, label) }
     val avatarDescription = stringResource(R.string.main_avatar)
     val spamDescription = stringResource(R.string.main_contains_spam)
-    Box(Modifier.padding(end = 12.dp).then(modifier).size(48.dp)) {
+    Box(Modifier.padding(end = 12.dp).size(48.dp)) {
         val selection by animateFloatAsState(if (selected) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "avatarSelection")
         ContactAvatar(
             label,
@@ -1281,11 +1268,11 @@ private fun InboxAvatar(
 }
 
 @Composable
-private fun SearchAvatar(item: SearchResultItem, modifier: Modifier = Modifier) {
+private fun SearchAvatar(item: SearchResultItem) {
     val label = item.senderDisplay ?: item.sender
     val context = LocalContext.current
     val (background, foreground) = remember(label) { AvatarColorResolver.resolve(context, label) }
-    Box(Modifier.padding(end = 12.dp).then(modifier).size(48.dp)) {
+    Box(Modifier.padding(end = 12.dp).size(48.dp)) {
         ContactAvatar(label, item.contactPhotoUri, 48.dp, Color(background), Color(foreground))
         if (item.isUnread) Box(
             Modifier.align(Alignment.TopEnd).padding(2.dp).size(10.dp).background(MaterialTheme.colorScheme.error, CircleShape)
