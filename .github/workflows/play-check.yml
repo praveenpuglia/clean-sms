@@ -26,14 +26,32 @@ jobs:
           echo "Service account: $EMAIL" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Google Cloud project: $(jq -r .project_id <<< "$SA_JSON")" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Straight from the key (a signed JWT), as the upload action does. Asking IAM for the token
+      # instead would need roles the upload itself never uses.
       - name: Get an access token
         id: auth
-        uses: google-github-actions/auth@v3
-        with:
-          credentials_json: ${{ secrets.SERVICE_ACCOUNT_JSON }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
-          create_credentials_file: false
+        env:
+          SA_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          KEY=$(mktemp); trap 'rm -f "$KEY"' EXIT
+          jq -r .private_key <<< "$SA_JSON" > "$KEY"
+          NOW=$(date +%s)
+          HEADER=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+          CLAIMS=$(jq -nc --arg iss "$(jq -r .client_email <<< "$SA_JSON")" --argjson now "$NOW" \
+            '{iss: $iss, scope: "https://www.googleapis.com/auth/androidpublisher", aud: "https://oauth2.googleapis.com/token", iat: $now, exp: ($now + 600)}' | b64url)
+          SIGNATURE=$(printf '%s.%s' "$HEADER" "$CLAIMS" | openssl dgst -sha256 -sign "$KEY" | b64url)
+          RESPONSE=$(curl -sS https://oauth2.googleapis.com/token \
+            -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer -d "assertion=$HEADER.$CLAIMS.$SIGNATURE")
+          TOKEN=$(jq -r '.access_token // empty' <<< "$RESPONSE")
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Google rejected the key: $(jq -r '.error_description // .error // .' <<< "$RESPONSE")"
+            echo "The key may be deleted or disabled: Cloud console > IAM > Service accounts > Keys. Create a new JSON key and update SERVICE_ACCOUNT_JSON."
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
+          echo "access_token=$TOKEN" >> "$GITHUB_OUTPUT"
 
       - name: Open an edit, read the internal track, discard the edit
         env:
