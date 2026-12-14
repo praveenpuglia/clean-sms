@@ -102,6 +102,8 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.animation.Crossfade
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.toShape
@@ -256,6 +258,7 @@ fun InboxScreen(
     onDeleteConfirm: () -> Unit,
     onDeleteDismiss: () -> Unit,
     onReorderPages: (List<InboxPage>) -> Unit = {},
+    allSelected: Boolean = false,
     showTabReorderHint: Boolean = false,
     onTabReorderHintSeen: () -> Unit = {},
 ) {
@@ -364,6 +367,7 @@ fun InboxScreen(
                 ) {
                     SelectionToolbar(
                         hasSelection = selectedThreadIds.size + selectedMessageIds.size > 0,
+                        allSelected = allSelected,
                         onSelectAll = onSelectAll,
                         onMarkAsRead = onMarkAsRead,
                         onDelete = onDeleteRequest,
@@ -376,10 +380,22 @@ fun InboxScreen(
 
 /** Selection actions float over the list, where the thumb already is, instead of crowding the header. */
 @Composable
-private fun SelectionToolbar(hasSelection: Boolean, onSelectAll: () -> Unit, onMarkAsRead: () -> Unit, onDelete: () -> Unit) {
+private fun SelectionToolbar(
+    hasSelection: Boolean,
+    allSelected: Boolean,
+    onSelectAll: () -> Unit,
+    onMarkAsRead: () -> Unit,
+    onDelete: () -> Unit,
+) {
     HorizontalFloatingToolbar(expanded = true, colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()) {
-        IconButton(onClick = onSelectAll, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(R.drawable.ic_select_all), contentDescription = stringResource(R.string.select_all_content_description))
+        // Once everything is selected the same button deselects: it fills in and swaps to the deselect icon
+        IconToggleButton(checked = allSelected, onCheckedChange = { onSelectAll() }, shapes = IconButtonDefaults.toggleableShapes()) {
+            Crossfade(allSelected, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(), label = "selectAll") { all ->
+                Icon(
+                    painterResource(if (all) R.drawable.ic_deselect else R.drawable.ic_select_all),
+                    contentDescription = stringResource(if (all) R.string.deselect_all_content_description else R.string.select_all_content_description),
+                )
+            }
         }
         IconButton(onClick = onMarkAsRead, enabled = hasSelection, shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(R.drawable.ic_mark_read), contentDescription = stringResource(R.string.mark_selected_read_content_description))

@@ -370,6 +370,7 @@
     <string name="delete_selected_content_description">Delete selected conversations or messages</string>
     <string name="mark_selected_read_content_description">Mark selected conversations or messages as read</string>
     <string name="select_all_content_description">Select all items</string>
+    <string name="deselect_all_content_description">Deselect all items</string>
     <plurals name="selection_count">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>

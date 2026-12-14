@@ -290,6 +290,7 @@ class MainActivity : AppCompatActivity() {
             onCopyOtp = ::copyOtp,
             onMessageClick = ::handleSearchResultClick,
             onSelectAll = inbox::toggleSelectAll,
+            allSelected = inbox.allSelectedOnPage,
             onMarkAsRead = inbox::markSelectionAsRead,
             onDeleteRequest = inbox::confirmDeleteSelection,
             onDeleteConfirm = inbox::performDeletion,
