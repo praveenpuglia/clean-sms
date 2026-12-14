@@ -319,60 +319,30 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
         selectedMessageIds = emptySet()
     }
 
+    /** What Select all acts on: the current page's threads or OTP messages (unread only, if filtered); null on pages without selection. */
+    private fun selectableOnPage(): Set<Long>? = when (val page = pages.getOrNull(selectedPageIndex)) {
+        is InboxPage.Otp -> otpMessages.filter { !unreadOnly || it.isUnread }.map { it.messageId }.toSet()
+        is InboxPage.CategoryPage -> allThreads.filter { it.category == page.category && (!unreadOnly || it.hasUnread) }.map { it.threadId }.toSet()
+        else -> null // All and Starred are chronological message lists, with no selection mode (mirrors search)
+    }
+
+    private val otpPageSelected get() = pages.getOrNull(selectedPageIndex) is InboxPage.Otp
+
+    /** Everything Select all acts on is already selected, so the button now deselects. Snapshot-backed, so the UI follows it. */
+    val allSelectedOnPage: Boolean
+        get() {
+            val ids = selectableOnPage() ?: return false
+            return ids.isNotEmpty() && (if (otpPageSelected) selectedMessageIds else selectedThreadIds).containsAll(ids)
+        }
+
     fun toggleSelectAll() {
         if (!selectionMode) return
-
-        val currentPage = pages.getOrNull(selectedPageIndex) ?: return
-
-        // Get filtered items based on unread filter
-        val filteredThreads = if (unreadOnly) {
-            allThreads.filter { it.hasUnread }
+        val ids = selectableOnPage() ?: return
+        if (allSelectedOnPage) {
+            if (otpPageSelected) selectedMessageIds = selectedMessageIds - ids else selectedThreadIds = selectedThreadIds - ids
+            if (selectionCount() == 0) exitSelectionMode()
         } else {
-            allThreads
-        }
-        val filteredOtp = if (unreadOnly) {
-            otpMessages.filter { it.isUnread }
-        } else {
-            otpMessages
-        }
-
-        when (currentPage) {
-            is InboxPage.All, is InboxPage.Starred -> {
-                // No selection mode on message lists (chronological view, mirrors search).
-            }
-            is InboxPage.Otp -> {
-                val allOtpIds = filteredOtp.map { it.messageId }.toSet()
-                val allSelected = allOtpIds.isNotEmpty() && allOtpIds.all { it in selectedMessageIds }
-
-                if (allSelected) {
-                    // Deselect all OTP messages
-                    selectedMessageIds = selectedMessageIds - allOtpIds
-                    if (selectionCount() == 0) {
-                        exitSelectionMode()
-                        return
-                    }
-                } else {
-                    // Select all OTP messages
-                    selectedMessageIds = selectedMessageIds + allOtpIds
-                }
-            }
-            is InboxPage.CategoryPage -> {
-                val categoryThreads = filteredThreads.filter { it.category == currentPage.category }
-                val allThreadIdsInCategory = categoryThreads.map { it.threadId }.toSet()
-                val allSelected = allThreadIdsInCategory.isNotEmpty() && allThreadIdsInCategory.all { it in selectedThreadIds }
-
-                if (allSelected) {
-                    // Deselect all threads in this category
-                    selectedThreadIds = selectedThreadIds - allThreadIdsInCategory
-                    if (selectionCount() == 0) {
-                        exitSelectionMode()
-                        return
-                    }
-                } else {
-                    // Select all threads in this category
-                    selectedThreadIds = selectedThreadIds + allThreadIdsInCategory
-                }
-            }
+            if (otpPageSelected) selectedMessageIds = selectedMessageIds + ids else selectedThreadIds = selectedThreadIds + ids
         }
     }
 

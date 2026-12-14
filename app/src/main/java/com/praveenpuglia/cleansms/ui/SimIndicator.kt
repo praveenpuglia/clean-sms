@@ -1,7 +1,6 @@
 package com.praveenpuglia.cleansms.ui
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -71,7 +70,7 @@ fun SimSwitch(
     ) {
         Crossfade(
             targetState = slot,
-            animationSpec = tween(160),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "sim_slot_switch",
         ) { currentSlot ->
             SimGlyph(

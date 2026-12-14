@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -28,6 +29,40 @@ import org.junit.Test
 class InboxScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun enteringAndLeavingSelectionKeepsTheHeaderHeightAndOffersAWayOut() {
+        val pages = listOf(InboxPage.CategoryPage(MessageCategory.PERSONAL))
+        val thread = ThreadItem(10, "+919876543210", 3, "Call me", contactName = "Mom", category = MessageCategory.PERSONAL)
+        var selecting by mutableStateOf(false)
+        composeRule.setContent {
+            CleanSmsTheme {
+                InboxScreen(
+                    pages = pages, selectedPageIndex = 0, scrollToTopRequest = 0,
+                    allThreads = listOf(thread), otpMessages = emptyList(), allItems = emptyList(), starredItems = emptyList(),
+                    searchResults = emptyList(), searchMode = false, searchQuery = "", unreadOnly = false,
+                    selectionMode = selecting, selectedThreadIds = if (selecting) setOf(10L) else emptySet(), selectedMessageIds = emptySet(),
+                    promoMuted = false, permissionRequired = false, showDeleteDialog = false,
+                    onPageSelected = {}, onSearchModeChange = {}, onSearchQueryChange = {}, onUnreadOnlyChange = {},
+                    onOpenStats = {}, onOpenSettings = {}, onNewMessage = {},
+                    onThreadClick = {}, onThreadAvatarClick = {}, onThreadLongClick = {},
+                    onOtpClick = {}, onOtpAvatarClick = {}, onOtpLongClick = {}, onCopyOtp = {}, onMessageClick = {},
+                    onSelectAll = {}, onMarkAsRead = {}, onDeleteRequest = {}, onDeleteConfirm = {}, onDeleteDismiss = {},
+                    onExitSelection = { selecting = false },
+                )
+            }
+        }
+        val idle = composeRule.onNodeWithTag(MainInboxTestTags.HEADER).getBoundsInRoot()
+
+        selecting = true
+        composeRule.onNodeWithText("1 selected").assertIsDisplayed()
+        // The tabs and list below must not jump: the header keeps its height without the search and menu buttons
+        assertEquals(idle.bottom.value, composeRule.onNodeWithTag(MainInboxTestTags.HEADER).getBoundsInRoot().bottom.value, 0.5f)
+
+        composeRule.onNodeWithContentDescription("Exit selection").performClick()
+        composeRule.onNodeWithText("Messages").assertIsDisplayed()
+        assertEquals(idle.bottom.value, composeRule.onNodeWithTag(MainInboxTestTags.HEADER).getBoundsInRoot().bottom.value, 0.5f)
+    }
 
     @Test
     fun allOtpAndCategoryPagesRenderTheirOwnRowsAndActions() {

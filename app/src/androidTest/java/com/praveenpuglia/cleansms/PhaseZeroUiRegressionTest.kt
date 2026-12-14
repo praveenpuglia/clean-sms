@@ -227,6 +227,8 @@ class PhaseZeroUiRegressionTest {
             composeRule.onNodeWithTag(MainInboxTestTags.otp(googleMessageId))
                 .performSemanticsAction(SemanticsActions.OnLongClick)
             composeRule.onNodeWithContentDescription("Select all items").performClick()
+            // With everything selected, the same button offers to deselect
+            composeRule.onNodeWithContentDescription("Deselect all items").assertIsDisplayed()
             composeRule.onNodeWithContentDescription("Mark selected conversations or messages as read").performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) { messageIsRead(googleMessageId) && messageIsRead(axisMessageId) }
 

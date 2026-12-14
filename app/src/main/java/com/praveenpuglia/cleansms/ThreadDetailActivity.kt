@@ -1,5 +1,6 @@
 package com.praveenpuglia.cleansms
 
+import com.praveenpuglia.cleansms.ui.useSharedAxisTransitions
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -71,6 +72,7 @@ class ThreadDetailActivity : AppCompatActivity() {
         FontThemeHelper.apply(this)
         AppCompatDelegate.setDefaultNightMode(AppSettings.getThemeMode(this))
         super.onCreate(savedInstanceState)
+        useSharedAxisTransitions()
 
         threadId = intent.getLongExtra(EXTRA_THREAD_ID, -1L)
         if (threadId == -1L) {

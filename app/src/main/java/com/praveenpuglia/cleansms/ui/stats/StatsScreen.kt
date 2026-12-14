@@ -20,15 +20,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.runtime.LaunchedEffect
+import com.praveenpuglia.cleansms.ui.ConnectedChoiceRow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,9 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.praveenpuglia.cleansms.MessageCategory
 import com.praveenpuglia.cleansms.R
 import java.text.DateFormat
@@ -91,7 +90,7 @@ fun StatsScreen(
             when {
                 loadFailed -> StatsMessage(stringResource(R.string.stats_load_failed))
                 summary == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    LoadingIndicator()
                 }
                 else -> StatsContent(
                     summary = summary,
@@ -119,9 +118,7 @@ private fun StatsHeader(onBack: () -> Unit) {
             Column(Modifier.padding(start = 8.dp)) {
                 Text(
                     text = stringResource(R.string.stats_title),
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.42.sp,
+                    style = MaterialTheme.typography.headlineMediumEmphasized,
                 )
                 Text(
                     text = stringResource(R.string.stats_private_note),
@@ -162,17 +159,12 @@ private fun PeriodSelector(selected: StatsPeriod, onSelected: (StatsPeriod) -> U
         StatsPeriod.NINETY_DAYS to stringResource(R.string.stats_period_90_days),
         StatsPeriod.ALL_TIME to stringResource(R.string.stats_period_all),
     )
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        labels.forEachIndexed { index, (period, label) ->
-            SegmentedButton(
-                selected = selected == period,
-                onClick = { onSelected(period) },
-                shape = SegmentedButtonDefaults.itemShape(index, labels.size),
-                modifier = Modifier.weight(1f).testTag(StatsTestTags.period(period)),
-                label = { Text(label, maxLines = 1) },
-            )
-        }
-    }
+    ConnectedChoiceRow(
+        options = labels.map { it.first },
+        selected = selected,
+        onSelected = onSelected,
+        itemModifier = { Modifier.testTag(StatsTestTags.period(it)) },
+    ) { period, _ -> Text(labels.first { it.first == period }.second, maxLines = 1) }
 }
 
 @Composable
@@ -215,12 +207,16 @@ private fun Total(
     modifier: Modifier = Modifier,
     valueModifier: Modifier = Modifier,
 ) {
+    // Counts up to the total when it first shows (and glides when the period changes)
+    val counter = remember { Animatable(0f) }
+    val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    LaunchedEffect(value) { counter.animateTo(value.toFloat(), spec) }
+    val shown = if (counter.isRunning) counter.value.toInt() else value
     Column(modifier) {
         Text(
-            text = NumberFormat.getIntegerInstance().format(value),
+            text = NumberFormat.getIntegerInstance().format(shown),
             color = MaterialTheme.colorScheme.primary,
-            fontSize = 34.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.displaySmallEmphasized,
             modifier = valueModifier,
         )
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -271,17 +267,21 @@ private fun ActivityChart(points: List<StatsActivityPoint>) {
                 modifier = Modifier
                     .width(48.dp)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(MaterialTheme.shapes.medium)
                     .clickable(role = Role.Button) { selectedIndex = index }
                     .semantics { contentDescription = description }
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    // Bars grow up from the baseline with a little spring, and re-grow when the period changes
+                    val grow = remember { Animatable(0f) }
+                    val growSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+                    LaunchedEffect(point.count, maxCount) { grow.animateTo(point.count.toFloat() / maxCount, growSpec) }
                     Box(
                         Modifier
                             .width(18.dp)
-                            .height((84.dp * (point.count.toFloat() / maxCount)).coerceAtLeast(3.dp))
-                            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                            .height((84.dp * grow.value).coerceAtLeast(3.dp))
+                            .clip(MaterialTheme.shapes.small.copy(bottomStart = CornerSize(0), bottomEnd = CornerSize(0)))
                             .background(
                                 if (selectedBar) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.primaryContainer
@@ -291,8 +291,7 @@ private fun ActivityChart(points: List<StatsActivityPoint>) {
                 Text(
                     point.label,
                     color = if (selectedBar) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (selectedBar) FontWeight.Bold else FontWeight.Normal,
+                    style = if (selectedBar) MaterialTheme.typography.labelSmallEmphasized else MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
@@ -334,13 +333,14 @@ private fun CategorySection(summary: StatsSummary) {
                     .fillMaxWidth()
                     .padding(top = 8.dp)
                     .height(7.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(MaterialTheme.shapes.extraSmall)
                     .background(MaterialTheme.colorScheme.primaryContainer)
                     .testTag(StatsTestTags.category(stats.category)),
             ) {
+                val fill by animateFloatAsState(fraction, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "categoryShare")
                 Box(
                     Modifier
-                        .fillMaxWidth(fraction)
+                        .fillMaxWidth(fill)
                         .fillMaxHeight()
                         .background(MaterialTheme.colorScheme.primary)
                 )
@@ -367,7 +367,7 @@ private fun NumberSection(summary: StatsSummary) {
 private fun MetricRow(label: String, value: Int) {
     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        Text(NumberFormat.getIntegerInstance().format(value), fontWeight = FontWeight.SemiBold)
+        Text(NumberFormat.getIntegerInstance().format(value), style = MaterialTheme.typography.bodyLargeEmphasized)
     }
 }
 
@@ -405,8 +405,7 @@ private fun Insight(text: String) {
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        fontSize = 18.sp,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.titleLargeEmphasized,
         modifier = Modifier.semantics { heading() },
     )
 }

@@ -3,7 +3,6 @@ package com.praveenpuglia.cleansms.ui.thread
 import android.text.style.URLSpan
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,9 +26,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -68,7 +67,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -79,7 +77,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
@@ -245,6 +242,7 @@ fun ThreadDetailScreen(
                         }
                         is MessageListItem.MessageItem -> item(key = "message:${item.message.id}") {
                             MessageBubble(
+                                modifier = Modifier.animateItem(),
                                 message = item.message,
                                 highlighted = item.message.id == highlightedMessageId,
                                 onHighlightFinished = onHighlightFinished,
@@ -296,7 +294,7 @@ private fun ThreadHeader(
                     .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag(ThreadDetailTestTags.BACK)) {
+                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(ThreadDetailTestTags.BACK)) {
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.settings_back))
                 }
                 val avatarDescription = stringResource(R.string.thread_contact_avatar)
@@ -317,8 +315,7 @@ private fun ThreadHeader(
                 ) {
                     Text(
                         label,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag(ThreadDetailTestTags.CONTACT_NAME),
@@ -327,14 +324,14 @@ private fun ThreadHeader(
                         Text(
                             contactAddress,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
                 if (showCall) {
-                    IconButton(onClick = onCall) {
+                    IconButton(onClick = onCall, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(R.drawable.ic_call), contentDescription = stringResource(R.string.thread_call))
                     }
                 }
@@ -357,18 +354,20 @@ private fun MessageBubble(
     onDelete: () -> Unit,
     onForward: () -> Unit,
     onCopy: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val incoming = message.type == TelephonyMessageType.INCOMING
     val spam = incoming && SpamDetector.isSpam(message.body)
     val baseColor = if (incoming) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer
     val contentColor = if (incoming) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimaryContainer
     val highlight = remember(message.id) { Animatable(0f) }
+    val pulse = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     LaunchedEffect(highlighted) {
         if (highlighted) {
             delay(80)
             repeat(2) {
-                highlight.animateTo(1f, tween(180))
-                highlight.animateTo(0f, tween(180))
+                highlight.animateTo(1f, pulse)
+                highlight.animateTo(0f, pulse)
             }
             onHighlightFinished()
         }
@@ -396,7 +395,7 @@ private fun MessageBubble(
         )
     }
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = if (incoming) 7.dp else 2.dp)
             .testTag(ThreadDetailTestTags.message(message.id)),
@@ -414,7 +413,11 @@ private fun MessageBubble(
         ) {
             Surface(
                 color = lerp(baseColor, MaterialTheme.colorScheme.primary, highlight.value * 0.32f),
-                shape = RoundedCornerShape(16.dp),
+                // Large rounded bubbles with one tucked corner pointing at who sent it
+                shape = MaterialTheme.shapes.large.let { bubble ->
+                    val tucked = MaterialTheme.shapes.extraSmall.bottomStart
+                    if (incoming) bubble.copy(bottomStart = tucked) else bubble.copy(bottomEnd = tucked)
+                },
             ) {
                 Box {
                     val topPadding = if (spam) 16.dp else 12.dp
@@ -456,7 +459,7 @@ private fun MessageBubble(
                                 Text(
                                     stringResource(failedText),
                                     color = MaterialTheme.colorScheme.error,
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(start = 2.dp, end = 4.dp),
                                 )
                             } else if (sent) {
@@ -470,7 +473,7 @@ private fun MessageBubble(
                                         .size(METADATA_ICON_SIZE),
                                 )
                             }
-                            Text(formatMessageTime(message.date), color = contentColor, fontSize = 11.sp)
+                            Text(formatMessageTime(message.date), color = contentColor, style = MaterialTheme.typography.labelSmall)
                             message.simSlot?.let {
                                 Spacer(Modifier.width(4.dp))
                                 SimIndicator(it, color = contentColor)
@@ -705,8 +708,7 @@ private fun SpamBadge(modifier: Modifier = Modifier) {
             Text(
                 stringResource(R.string.thread_spam),
                 color = MaterialTheme.colorScheme.onError,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelSmallEmphasized,
                 modifier = Modifier.padding(start = 3.dp),
             )
         }
@@ -722,15 +724,13 @@ private fun DayIndicator(label: String) {
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            color = Color.Black.copy(alpha = 0.7f),
-            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.inverseSurface,
+            shape = CircleShape,
         ) {
             Text(
                 label,
-                color = Color.White,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 0.2.sp,
+                color = MaterialTheme.colorScheme.inverseOnSurface,
+                style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
