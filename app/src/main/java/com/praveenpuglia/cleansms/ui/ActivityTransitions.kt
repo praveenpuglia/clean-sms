@@ -14,3 +14,9 @@ fun Activity.useSharedAxisTransitions() {
     overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.shared_axis_open_enter, R.anim.shared_axis_open_exit)
     overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.shared_axis_close_enter, R.anim.shared_axis_close_exit)
 }
+
+/** For a conversation opened from a tapped row: a quick fade over the still inbox, so the avatar and name can fly. */
+fun Activity.useFlyInOpenTransition() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+    overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.fade_in_fast, R.anim.hold)
+}

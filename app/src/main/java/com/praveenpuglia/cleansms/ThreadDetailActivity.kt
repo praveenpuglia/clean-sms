@@ -1,5 +1,7 @@
 package com.praveenpuglia.cleansms
 
+import com.praveenpuglia.cleansms.ui.OpenOrigin
+import com.praveenpuglia.cleansms.ui.useFlyInOpenTransition
 import com.praveenpuglia.cleansms.ui.useSharedAxisTransitions
 import android.Manifest
 import android.content.ClipData
@@ -38,6 +40,7 @@ import com.praveenpuglia.cleansms.ui.thread.ThreadDetailScreen
 
 class ThreadDetailActivity : AppCompatActivity() {
     private var threadId = -1L
+    private var openOrigin: OpenOrigin? = null
     private var messages by mutableStateOf<List<Message>>(emptyList())
     private var messageText by mutableStateOf("")
     private var contactName by mutableStateOf<String?>(null)
@@ -73,6 +76,9 @@ class ThreadDetailActivity : AppCompatActivity() {
         AppCompatDelegate.setDefaultNightMode(AppSettings.getThemeMode(this))
         super.onCreate(savedInstanceState)
         useSharedAxisTransitions()
+        // Only on a fresh open: a rotation or restore shouldn't replay the flight
+        openOrigin = if (savedInstanceState == null) OpenOrigin.from(intent) else null
+        if (openOrigin != null) useFlyInOpenTransition()
 
         threadId = intent.getLongExtra(EXTRA_THREAD_ID, -1L)
         if (threadId == -1L) {
@@ -95,6 +101,7 @@ class ThreadDetailActivity : AppCompatActivity() {
         setContent {
             CleanSmsTheme {
                 ThreadDetailScreen(
+                    openOrigin = openOrigin,
                     contactName = contactName,
                     contactAddress = contactAddress,
                     contactPhotoUri = contactPhotoUri,

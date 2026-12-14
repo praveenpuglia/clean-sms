@@ -18,6 +18,10 @@ import androidx.compose.ui.test.onNodeWithText
 import com.praveenpuglia.cleansms.ui.theme.CleanSmsTheme
 import com.praveenpuglia.cleansms.ui.thread.ThreadDetailScreen
 import com.praveenpuglia.cleansms.ui.thread.ThreadDetailTestTags
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.unit.dp
+import com.praveenpuglia.cleansms.ui.OpenOrigin
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -25,6 +29,36 @@ import org.junit.Test
 class ThreadDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun avatarAndNameFlyFromTheTappedRowIntoTheHeader() {
+        // As if tapped in an inbox row far down the screen (window pixels)
+        val origin = OpenOrigin(10, avatar = Rect(60f, 1600f, 204f, 1744f), name = Rect(240f, 1610f, 600f, 1658f))
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CleanSmsTheme {
+                ThreadDetailScreen(
+                    openOrigin = origin,
+                    contactName = "Mom", contactAddress = "+919876543210", contactPhotoUri = null,
+                    category = MessageCategory.PERSONAL, messages = listOf(message(1, "Hello", type = 1)), messageText = "",
+                    showComposer = true, selectedSimNumber = null, showSimSelector = false,
+                    highlightedMessageId = null, scrollRequest = 0, starredIds = emptySet(),
+                    onBack = {}, onAvatarClick = {}, onCall = {}, onMessageChange = {}, onSimToggle = {}, onSend = {},
+                    onHighlightFinished = {}, onToggleStar = {}, onReportSpam = {}, onDelete = {}, onForward = {}, onCopy = {},
+                )
+            }
+        }
+        val density = composeRule.density
+        fun nameTopPx() = with(density) { composeRule.onNodeWithTag(ThreadDetailTestTags.CONTACT_NAME).getBoundsInRoot().top.toPx() }
+
+        composeRule.mainClock.advanceTimeBy(64) // the first layout, then the flight's first frames
+        composeRule.onNodeWithTag(ThreadDetailTestTags.CONTACT_NAME).assertIsDisplayed()
+        assertTrue("name should start near the tapped row, was at ${nameTopPx()}px", nameTopPx() > 1000f)
+
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertTrue("name should land in the header, was at ${nameTopPx()}px", nameTopPx() < with(density) { 120.dp.toPx() })
+    }
 
     @Test
     fun personalThreadRendersBothDirectionsComposerAndTargetHighlight() {

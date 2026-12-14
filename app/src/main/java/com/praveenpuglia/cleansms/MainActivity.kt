@@ -1,5 +1,6 @@
 package com.praveenpuglia.cleansms
 
+import com.praveenpuglia.cleansms.ui.OpenOrigin
 import android.Manifest
 import android.annotation.SuppressLint
 import androidx.core.net.toUri
@@ -320,18 +321,19 @@ class MainActivity : AppCompatActivity() {
 
 
     private fun openThreadDetail(threadItem: ThreadItem, targetMessageId: Long? = null) {
-        startActivity(
-            ThreadDetailActivity.intent(
-                context = this,
-                threadId = threadItem.threadId,
-                address = threadItem.nameOrAddress,
-                contactName = threadItem.contactName,
-                photoUri = threadItem.contactPhotoUri,
-                lookupUri = threadItem.contactLookupUri,
-                category = threadItem.category,
-                targetMessageId = targetMessageId,
-            ),
+        val intent = ThreadDetailActivity.intent(
+            context = this,
+            threadId = threadItem.threadId,
+            address = threadItem.nameOrAddress,
+            contactName = threadItem.contactName,
+            photoUri = threadItem.contactPhotoUri,
+            lookupUri = threadItem.contactLookupUri,
+            category = threadItem.category,
+            targetMessageId = targetMessageId,
         )
+        // The tapped row's avatar and name fly into the conversation's header
+        OpenOrigin.take(threadItem.threadId)?.putInto(intent)
+        startActivity(intent)
     }
 
     private fun openThreadDetailFromOtp(item: OtpMessageItem) {
