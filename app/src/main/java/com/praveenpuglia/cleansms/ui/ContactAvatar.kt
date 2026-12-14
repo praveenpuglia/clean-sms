@@ -46,8 +46,12 @@ fun ContactAvatar(
         }
     }
     Box(
-        modifier = modifier
+        // Clipped before the caller's modifier so a click ripple stays circular, and again after it so content
+        // the caller scales (the inbox's selection animation) stays a circle too
+        modifier = Modifier
             .size(size)
+            .clip(CircleShape)
+            .then(modifier)
             .clip(CircleShape)
             .background(background),
         contentAlignment = Alignment.Center,

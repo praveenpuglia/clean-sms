@@ -135,6 +135,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -1137,7 +1138,9 @@ private fun OtpList(
                             Surface(
                                 color = MaterialTheme.colorScheme.tertiaryContainer,
                                 shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.padding(top = 6.dp).clickable(enabled = !selectionMode) { onCopyOtp(item.otpCode.trim()) }
+                                // Clipped before the click so the ripple keeps the chip's shape
+                                modifier = Modifier.padding(top = 6.dp).clip(MaterialTheme.shapes.medium)
+                                    .clickable(enabled = !selectionMode) { onCopyOtp(item.otpCode.trim()) }
                                     .testTag(MainInboxTestTags.otpCode(item.messageId)),
                             ) {
                                 Text(
@@ -1170,7 +1173,7 @@ private fun MessageList(
     LazyColumn(state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp), modifier = modifier.padding(horizontal = 16.dp)) {
         itemsIndexed(items, key = { _, item -> item.messageId }) { _, item ->
             Row(
-                modifier = Modifier.animateItem().fillMaxWidth().clickable { onClick(item) }.padding(12.dp).testTag(MainInboxTestTags.message(item.messageId)),
+                modifier = Modifier.animateItem().fillMaxWidth().clip(MaterialTheme.shapes.large).clickable { onClick(item) }.padding(12.dp).testTag(MainInboxTestTags.message(item.messageId)),
             ) {
                 SearchAvatar(item)
                 Column(Modifier.weight(1f)) {
