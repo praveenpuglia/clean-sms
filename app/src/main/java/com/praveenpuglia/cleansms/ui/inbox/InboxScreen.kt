@@ -87,6 +87,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -259,6 +262,7 @@ fun InboxScreen(
     onDeleteDismiss: () -> Unit,
     onReorderPages: (List<InboxPage>) -> Unit = {},
     allSelected: Boolean = false,
+    onExitSelection: () -> Unit = {},
     showTabReorderHint: Boolean = false,
     onTabReorderHintSeen: () -> Unit = {},
 ) {
@@ -305,6 +309,7 @@ fun InboxScreen(
                     onUnreadOnlyChange = onUnreadOnlyChange,
                     onOpenStats = onOpenStats,
                     onOpenSettings = onOpenSettings,
+                    onExitSelection = onExitSelection,
                 )
             }
 
@@ -469,24 +474,36 @@ private fun InboxHeader(
     onUnreadOnlyChange: (Boolean) -> Unit,
     onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
+    onExitSelection: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     Surface(modifier = Modifier.testTag(MainInboxTestTags.HEADER)) {
         Column {
+            // At least one icon button tall in both modes, so the tabs and list below never shift
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, top = 16.dp, end = 20.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, top = 16.dp, end = 20.dp).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // The selection count rolls up or down as it changes, like an odometer
                 val roll = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
-                val fade = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+                val grow = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+                val fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+                val fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                // Entering or leaving selection fades through: the old title fades out as the new one fades in,
+                // growing from 92% at its start edge. Within selection the count rolls like an odometer.
+                fun fadeThroughEnter(fromStart: Boolean) =
+                    fadeIn(fadeInSpec) + scaleIn(grow, initialScale = 0.92f, transformOrigin = TransformOrigin(if (fromStart) 0f else 1f, 0.5f))
                 AnimatedContent(
                     targetState = if (selectionMode) selectionCount else -1,
                     transitionSpec = {
-                        val up = targetState > initialState
-                        (slideInVertically(roll) { if (up) it else -it } + fadeIn(fade))
-                            .togetherWith(slideOutVertically(roll) { if (up) -it else it } + fadeOut(fade))
+                        if (initialState >= 0 && targetState >= 0) {
+                            val up = targetState > initialState
+                            (slideInVertically(roll) { if (up) it else -it } + fadeIn(fadeOutSpec))
+                                .togetherWith(slideOutVertically(roll) { if (up) -it else it } + fadeOut(fadeOutSpec))
+                        } else {
+                            fadeThroughEnter(fromStart = true).togetherWith(fadeOut(fadeOutSpec))
+                        }.using(SizeTransform(clip = false))
                     },
+                    contentAlignment = Alignment.CenterStart,
                     modifier = Modifier.weight(1f).padding(start = 8.dp),
                     label = "headerTitle",
                 ) { count ->
@@ -495,43 +512,56 @@ private fun InboxHeader(
                         style = MaterialTheme.typography.headlineMediumEmphasized,
                     )
                 }
-                if (!selectionMode) {
-                    IconButton(onClick = onSearch, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(MainInboxTestTags.SEARCH)) {
-                        Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.main_search))
-                    }
-                    Box {
-                        IconButton(onClick = { menuExpanded = true }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(MainInboxTestTags.MORE)) {
-                            BadgedBox(badge = { if (WhatsNew.unseen) NewDot() }) {
-                                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more_options))
+                AnimatedContent(
+                    targetState = selectionMode,
+                    transitionSpec = { fadeThroughEnter(fromStart = false).togetherWith(fadeOut(fadeOutSpec)).using(SizeTransform(clip = false)) },
+                    contentAlignment = Alignment.CenterEnd,
+                    label = "headerActions",
+                ) { selecting ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (selecting) {
+                            IconButton(onClick = onExitSelection, shapes = IconButtonDefaults.shapes()) {
+                                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.main_exit_selection))
                             }
-                        }
-                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.main_unread_only)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onUnreadOnlyChange(!unreadOnly)
-                                },
-                                trailingIcon = {
-                                    if (unreadOnly) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.stats_title)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onOpenStats()
-                                },
-                                modifier = Modifier.testTag(MainInboxTestTags.STATS),
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.settings_title)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onOpenSettings()
-                                },
-                                trailingIcon = { if (WhatsNew.unseen) NewDot() },
-                            )
+                        } else {
+                            IconButton(onClick = onSearch, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(MainInboxTestTags.SEARCH)) {
+                                Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.main_search))
+                            }
+                            Box {
+                                IconButton(onClick = { menuExpanded = true }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(MainInboxTestTags.MORE)) {
+                                    BadgedBox(badge = { if (WhatsNew.unseen) NewDot() }) {
+                                        Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more_options))
+                                    }
+                                }
+                                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.main_unread_only)) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onUnreadOnlyChange(!unreadOnly)
+                                        },
+                                        trailingIcon = {
+                                            if (unreadOnly) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.stats_title)) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onOpenStats()
+                                        },
+                                        modifier = Modifier.testTag(MainInboxTestTags.STATS),
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.settings_title)) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onOpenSettings()
+                                        },
+                                        trailingIcon = { if (WhatsNew.unseen) NewDot() },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
