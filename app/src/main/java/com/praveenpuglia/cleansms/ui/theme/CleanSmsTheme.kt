@@ -32,7 +32,7 @@ fun CleanSmsTheme(content: @Composable () -> Unit) {
         // Springy, slightly overshooting motion for every component and for our own animations
         motionScheme = MotionScheme.expressive(),
         shapes = Shapes(),
-        typography = Typography().withFontFamily(fontFamily),
+        typography = Typography().withEmphasis().withFontFamily(fontFamily),
         content = content,
     )
 }
@@ -49,6 +49,30 @@ private fun variableFamily(resId: Int, weights: IntRange) = FontFamily(
 
 val GoogleSansFlex = variableFamily(R.font.google_sans_flex, 100..900)
 val GoogleSansCode = variableFamily(R.font.google_sans_code, 300..800)
+
+/**
+ * Defines every emphasized style from its regular one. A passed-in Typography() keeps emphasized styles equal to
+ * the regular ones (the expressive weights live only in the theme's own default typography), so without this
+ * "emphasized" text renders at regular weight. Weights here sit a step above Material's (Google Sans Flex's
+ * Medium reads close to regular): Bold for display, headline, title and label, SemiBold for body.
+ */
+private fun Typography.withEmphasis(): Typography {
+    fun androidx.compose.ui.text.TextStyle.w(weight: FontWeight) = copy(fontWeight = weight)
+    val bold = FontWeight.Bold
+    val semiBold = FontWeight.SemiBold
+    return copy(
+        displayLargeEmphasized = displayLarge.w(bold), displayMediumEmphasized = displayMedium.w(bold),
+        displaySmallEmphasized = displaySmall.w(bold),
+        headlineLargeEmphasized = headlineLarge.w(bold), headlineMediumEmphasized = headlineMedium.w(bold),
+        headlineSmallEmphasized = headlineSmall.w(bold),
+        titleLargeEmphasized = titleLarge.w(bold), titleMediumEmphasized = titleMedium.w(bold),
+        titleSmallEmphasized = titleSmall.w(bold),
+        bodyLargeEmphasized = bodyLarge.w(semiBold), bodyMediumEmphasized = bodyMedium.w(semiBold),
+        bodySmallEmphasized = bodySmall.w(semiBold),
+        labelLargeEmphasized = labelLarge.w(bold), labelMediumEmphasized = labelMedium.w(bold),
+        labelSmallEmphasized = labelSmall.w(bold),
+    )
+}
 
 private fun Typography.withFontFamily(fontFamily: FontFamily): Typography {
     fun androidx.compose.ui.text.TextStyle.f() = copy(fontFamily = fontFamily)
