@@ -423,7 +423,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
                 } catch (error: IllegalArgumentException) {
                     Log.w(TAG, "Failed to mark selection read: ${error.javaClass.simpleName}")
                     false
-                }
+                }.also { MarkReadReceiver.dismissSettledNotifications(app) }
             }
             Toast.makeText(
                 app,
@@ -461,7 +461,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
                         Log.w(TAG, "Failed to delete selection item: ${e.javaClass.simpleName}")
                         0
                     }
-                }
+                }.also { MarkReadReceiver.dismissSettledNotifications(app) }
             }
             val message = if (deletedCount > 0) R.string.toast_messages_deleted else R.string.toast_messages_delete_failed
             Toast.makeText(app, app.getString(message), Toast.LENGTH_SHORT).show()

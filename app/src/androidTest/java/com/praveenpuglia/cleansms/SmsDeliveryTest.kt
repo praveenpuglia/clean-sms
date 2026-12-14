@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -115,6 +116,23 @@ class SmsDeliveryTest {
         assertNull("notification still shown", notifications.activeNotifications.firstOrNull { it.id == OTP_SENDER.hashCode() })
     }
 
+    @Test
+    fun readingOrDeletingInTheAppDismissesOnlyThatThreadsNotification() {
+        SmsDeliverReceiver.deliver(context, PERSONAL_SENDER, "See you at 7")
+        SmsDeliverReceiver.deliver(context, OTP_SENDER, "Your OTP is 482913. Do not share it.")
+        assertNotNull(postedFor(PERSONAL_SENDER))
+        assertNotNull(postedFor(OTP_SENDER))
+
+        // Opening the thread in the app marks it read the same way
+        MarkReadReceiver.markThreadRead(context, Telephony.Threads.getOrCreateThreadId(context, PERSONAL_SENDER))
+        assertTrue("read thread still notified", dismissed(PERSONAL_SENDER))
+        assertNotNull("unread thread lost its notification", postedFor(OTP_SENDER))
+
+        context.contentResolver.delete(Telephony.Sms.CONTENT_URI, "${Telephony.Sms.ADDRESS} = ?", arrayOf(OTP_SENDER))
+        MarkReadReceiver.dismissSettledNotifications(context)
+        assertTrue("deleted thread still notified", dismissed(OTP_SENDER))
+    }
+
     private fun storedReadFlag(address: String, body: String): Int? =
         context.contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
@@ -132,6 +150,16 @@ class SmsDeliveryTest {
             if (android.os.SystemClock.uptimeMillis() > deadline) return null
             android.os.SystemClock.sleep(100)
         }
+    }
+
+    /** cancel() is enqueued asynchronously too. */
+    private fun dismissed(address: String): Boolean {
+        val deadline = android.os.SystemClock.uptimeMillis() + 2_000
+        while (notifications.activeNotifications.any { it.id == address.hashCode() }) {
+            if (android.os.SystemClock.uptimeMillis() > deadline) return false
+            android.os.SystemClock.sleep(100)
+        }
+        return true
     }
 
     private fun shell(command: String) {
