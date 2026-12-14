@@ -38,7 +38,7 @@
     <string name="tab_move_right">Move right</string>
     <string name="tab_all">All</string>
     <string name="tab_starred">Starred</string>
-    <string name="starred_empty">Star a message from its ⋮ menu to keep it here</string>
+    <string name="starred_empty">Star a message from its ⋮ menu and it appears here</string>
     <string name="settings_all_tab_title">All messages tab</string>
     <string name="settings_all_tab_subtitle">Browse every message in one chronological list. The same view is also available from search</string>
     <string name="settings_font_label">Font</string>
