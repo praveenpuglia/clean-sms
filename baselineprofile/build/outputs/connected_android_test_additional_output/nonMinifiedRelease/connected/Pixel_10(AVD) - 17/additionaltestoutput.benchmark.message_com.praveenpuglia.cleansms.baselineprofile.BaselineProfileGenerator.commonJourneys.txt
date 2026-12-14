@@ -1,6 +1,6 @@
 BaselineProfileGenerator_commonJourneys
-Total run time Ns: 114163766596.
-Baseline profile [results](file://BaselineProfileGenerator_commonJourneys-baseline-prof-2026-12-13-13-17-54.txt)
+Total run time Ns: 202523828805.
+Baseline profile [results](file://BaselineProfileGenerator_commonJourneys-baseline-prof-2026-12-14-08-22-55.txt)
 
 To copy the profile use:
 adb -e pull "/sdcard/Android/media/com.praveenpuglia.cleansms.baselineprofile/additional_test_output/BaselineProfileGenerator_commonJourneys-baseline-prof.txt" .

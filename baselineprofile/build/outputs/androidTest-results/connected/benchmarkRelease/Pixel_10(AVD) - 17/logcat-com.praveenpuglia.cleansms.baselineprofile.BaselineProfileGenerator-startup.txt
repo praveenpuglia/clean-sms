@@ -1,0 +1,48 @@
+12-14 13:46:54.234 20227 20240 I TestRunner: started: startup(com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator)
+12-14 13:46:54.235   650   996 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
+12-14 13:46:54.235   650   996 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION, user: 0
+12-14 13:46:54.235   650   996 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_CALL_STREAMING due to missing RequiredComponent{mFlags='0', mIntentFilterData=IntentFilterData{mAction='android.telecom.CallStreamingService', mCategories='[]', mDataScheme='null', mDataType='null'}, mMetaData=[], mPermission='android.permission.BIND_CALL_STREAMING_SERVICE', mQueryFlags=0} Requirement{mFeatureFlag=null, mMinTargetSdkVersion=1}
+12-14 13:46:54.235   650   996 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING, user: 0
+12-14 13:46:54.236   650   996 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
+12-14 13:46:54.237   650   996 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_DEPENDENCY_INSTALLER due to missing RequiredComponent{mFlags='0', mIntentFilterData=IntentFilterData{mAction='android.content.pm.action.INSTALL_DEPENDENCY', mCategories='[]', mDataScheme='null', mDataType='null'}, mMetaData=[], mPermission='android.permission.BIND_DEPENDENCY_INSTALLER', mQueryFlags=0} Requirement{mFeatureFlag=null, mMinTargetSdkVersion=1}
+12-14 13:46:54.237   650   996 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_DEPENDENCY_INSTALLER, user: 0
+12-14 13:46:54.241   650   996 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET, user: 0
+12-14 13:46:54.242   650   996 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+12-14 13:46:54.250 20227 20240 D Benchmark: Profiler MethodTracing, freq 1000, duration 5
+12-14 13:46:54.250 20227 20240 D Benchmark: additionalTestOutputDir=/sdcard/Android/media/com.praveenpuglia.cleansms.baselineprofile/additional_test_output
+12-14 13:46:54.252 20227 20240 E TestRunner: assumption failed: startup(com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator)
+12-14 13:46:54.252 20227 20240 E TestRunner: ----- begin exception -----
+12-14 13:46:54.252 20227 20240 E TestRunner: org.junit.AssumptionViolatedException: got: <false>, expected: is <true>
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.Assume.assumeThat(Assume.java:106)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.Assume.assumeTrue(Assume.java:50)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at androidx.benchmark.macro.junit4.BaselineProfileRule$apply$1.evaluate(BaselineProfileRule.kt:54)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at androidx.test.ext.junit.runners.AndroidJUnit4.run(AndroidJUnit4.java:162)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.Suite.runChild(Suite.java:128)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.Suite.runChild(Suite.java:27)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
+12-14 13:46:54.252 20227 20240 E TestRunner: 	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+12-14 13:46:54.252 20227 20240 E TestRunner: ----- end exception -----
+12-14 13:46:54.254 20227 20240 I TestRunner: finished: startup(com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator)

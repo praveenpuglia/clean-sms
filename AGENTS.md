@@ -236,7 +236,7 @@ scripts/signoff.sh unit       # unit tests + lint only
 
 Releases are manual: **Actions → Release → Run workflow**, pick a version bump (`auto` reads Conventional Commits). The workflow bumps the version in `app/build.gradle.kts`, builds the signed APK + AAB, commits and tags `vX.Y.Z` on `main`, and publishes a GitHub Release. Nothing runs on push or tag.
 
-Baseline profile: before a release, `scripts/baseline-profile.sh` (emulator only; it installs the release package) regenerates `app/src/release/generated/baselineProfiles` from the journeys in `baselineprofile/`. Commit the result so the release ships with rules for the current code.
+Baseline profile: the Release workflow regenerates `app/src/release/generated/baselineProfiles` on an emulator from the journeys in `baselineprofile/` and commits it with the version bump (if that fails, the release ships the committed profile and the run summary says so). Locally, `scripts/baseline-profile.sh` (emulator only; it installs the release package) does the same, and `--benchmark` compares cold start without and with the profile.
 
 What's new: every PR with a user-visible change adds a short, plain-language point to `whats_new_next` in `app/src/main/res/values/strings.xml`. The Release workflow fails if it's empty, then `scripts/whats_new.py` renames it to the released version (the app's What's new opens it by default and dots the way there after an upgrade) and sends the same points to the Play Store's "What's new" (500 characters max) and the GitHub release.
 

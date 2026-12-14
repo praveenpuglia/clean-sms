@@ -35,7 +35,6 @@
 Releases are started by hand; nothing runs on push or tag.
 
 1. Make sure everything to ship is merged to `main` (merges require the local signoffs, see `scripts/signoff.sh`).
-   Include a fresh baseline profile: run `scripts/baseline-profile.sh` on the emulator and commit `app/src/release/generated/baselineProfiles`. Its rules match exact method signatures, so a stale profile covers less of the app with every release.
 2. Go to **GitHub Repository → Actions → Release → Run workflow**.
 3. Pick the **Version bump**:
    - `auto` (default): derived from Conventional Commits since the last tag. A breaking change (`feat!:` or `BREAKING CHANGE`) bumps major, any `feat:` bumps minor, anything else bumps patch.
@@ -52,6 +51,10 @@ The workflow then:
 - only after a successful build: commits `chore: release vX.Y.Z` to `main`, tags `vX.Y.Z` and pushes both
 - creates the GitHub Release with generated notes and `CleanSMS-vX.Y.Z.apk` / `.aab` attached
 - uploads the AAB to Google Play as picked above
+
+### Baseline profile
+
+The workflow regenerates the baseline and startup profiles on an emulator before building (about 5 extra minutes) and commits them with the version bump: their rules match exact method signatures, so a stale profile covers less of the app with every release. If regeneration fails, the release still goes out with the committed profile and the run summary carries a warning. To regenerate or measure locally, see `scripts/baseline-profile.sh`.
 
 ### Version Numbering
 

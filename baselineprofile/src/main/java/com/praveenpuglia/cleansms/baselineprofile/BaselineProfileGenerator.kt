@@ -1,6 +1,5 @@
 package com.praveenpuglia.cleansms.baselineprofile
 
-import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
@@ -53,25 +52,5 @@ class BaselineProfileGenerator {
             it.click()
             device.waitForIdle()
         }
-    }
-
-    private fun MacrobenchmarkScope.openInbox() {
-        // The inbox shows only once the app is the SMS app and exempt from battery optimisation
-        device.executeShellCommand("cmd role add-role-holder android.app.role.SMS $PACKAGE 0")
-        device.executeShellCommand("cmd deviceidle whitelist +$PACKAGE")
-        listOf("READ_CONTACTS", "POST_NOTIFICATIONS").forEach {
-            device.executeShellCommand("pm grant $PACKAGE android.permission.$it")
-        }
-        pressHome()
-        startActivityAndWait()
-        device.findObject(By.text("Continue"))?.click() // onboarding, first run only
-        check(device.wait(Until.hasObject(By.res(TABS)), TIMEOUT_MS)) { "Inbox did not open" }
-        device.findObject(By.text("Got it"))?.click() // tab reorder hint, first run only
-    }
-
-    private companion object {
-        const val PACKAGE = "com.praveenpuglia.cleansms"
-        const val TABS = "main_tabs"
-        const val TIMEOUT_MS = 10_000L
     }
 }
