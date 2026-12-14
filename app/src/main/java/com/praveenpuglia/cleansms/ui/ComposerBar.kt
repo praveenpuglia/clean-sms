@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
@@ -89,15 +92,27 @@ fun ComposerBar(
                 content = content,
             )
         }
+        // The send arrow springs up when there's something to send, and the button squares off when pressed
+        val ready by animateFloatAsState(if (sendEnabled) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "sendReady")
         FilledIconButton(
             onClick = onSend,
             enabled = sendEnabled,
+            shapes = IconButtonDefaults.shapes(),
             modifier = Modifier
                 .padding(start = 8.dp)
                 .size(FIELD_MIN_HEIGHT)
                 .testTag(sendTestTag),
         ) {
-            Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.new_message_send))
+            Icon(
+                painterResource(R.drawable.ic_send),
+                contentDescription = stringResource(R.string.new_message_send),
+                modifier = Modifier.graphicsLayer {
+                    val scale = 0.85f + 0.15f * ready
+                    scaleX = scale
+                    scaleY = scale
+                    rotationZ = (1f - ready) * -30f
+                },
+            )
         }
     }
 }

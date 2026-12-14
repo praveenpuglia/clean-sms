@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -40,12 +41,13 @@ fun BackupSection() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { export.launch("sms-backup-${LocalDate.now()}.xml") }, enabled = progress == null, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = { export.launch("sms-backup-${LocalDate.now()}.xml") }, enabled = progress == null, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.settings_backup_export))
             }
             OutlinedButton(
                 onClick = { import.launch(arrayOf("text/xml", "application/xml", "application/octet-stream")) },
                 enabled = progress == null,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.weight(1f),
             ) {
                 Text(stringResource(R.string.settings_backup_import))
@@ -53,9 +55,9 @@ fun BackupSection() {
         }
         if (progress != null) {
             if (progress.total > 0) {
-                LinearProgressIndicator(progress = { progress.done.toFloat() / progress.total }, modifier = Modifier.fillMaxWidth())
+                LinearWavyProgressIndicator(progress = { progress.done.toFloat() / progress.total }, modifier = Modifier.fillMaxWidth())
             } else {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
             Text(
                 stringResource(

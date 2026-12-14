@@ -1,9 +1,9 @@
 package com.praveenpuglia.cleansms
 
+import com.praveenpuglia.cleansms.ui.useSharedAxisTransitions
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
-import android.widget.Toast
 import android.content.ClipboardManager
 import android.content.ClipData
 import androidx.compose.ui.semantics.collapse
@@ -17,9 +17,7 @@ import com.praveenpuglia.cleansms.ui.NewDot
 import androidx.compose.ui.platform.LocalContext
 import android.content.ActivityNotFoundException
 import androidx.core.net.toUri
-import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -48,15 +46,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -79,11 +75,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily as ComposeFontFamily
-import androidx.compose.ui.text.font.FontWeight
+import com.praveenpuglia.cleansms.ui.theme.GoogleSansCode
+import com.praveenpuglia.cleansms.ui.theme.GoogleSansFlex
+import com.praveenpuglia.cleansms.ui.ConnectedChoiceRow
+import androidx.compose.ui.semantics.role
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.praveenpuglia.cleansms.ui.theme.CleanSmsTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -96,6 +94,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         FontThemeHelper.apply(this)
         super.onCreate(savedInstanceState)
+        useSharedAxisTransitions()
         WhatsNew.load(this)
         showSettingsContent()
     }
@@ -330,9 +329,7 @@ private fun SettingsHeader(versionName: String, onBack: () -> Unit) {
                 Text(
                     text = stringResource(R.string.settings_title),
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.42.sp,
+                    style = MaterialTheme.typography.headlineMediumEmphasized,
                     modifier = Modifier.weight(1f).padding(start = 8.dp),
                 )
                 WhatsNewButton(versionName)
@@ -353,9 +350,7 @@ private fun SettingsSectionTitle(text: String, topPadding: androidx.compose.ui.u
         Text(
             text = text,
             color = MaterialTheme.colorScheme.primary,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.7.sp,
+            style = MaterialTheme.typography.titleSmallEmphasized,
         )
         if (info != null) SectionInfo(text, info, Modifier.offset(x = (-8).dp)) // pulls the glyph in to about 8dp after the title
     }
@@ -545,58 +540,30 @@ private val themeOptions = listOf(
     ThemeOption(AppSettings.THEME_SYSTEM, R.string.settings_theme_system, R.drawable.ic_brightness_auto),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThemeSelector(selectedMode: Int, onSelected: (Int) -> Unit) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        themeOptions.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = selectedMode == option.mode,
-                onClick = { onSelected(option.mode) },
-                shape = SegmentedButtonDefaults.itemShape(index, themeOptions.size),
-                icon = {
-                    Icon(
-                        painter = painterResource(option.icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                label = { Text(stringResource(option.label), fontSize = 14.sp) },
-                modifier = Modifier.weight(1f),
-            )
-        }
+    ConnectedChoiceRow(themeOptions, themeOptions.first { it.mode == selectedMode }, { onSelected(it.mode) }) { option, _ ->
+        Icon(painterResource(option.icon), contentDescription = null, modifier = Modifier.size(ToggleButtonDefaults.IconSize))
+        Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
+        Text(stringResource(option.label), maxLines = 1)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FontSelector(
     selectedFont: AppSettings.FontFamily,
     onSelected: (AppSettings.FontFamily) -> Unit,
 ) {
-    val fonts = AppSettings.FontFamily.entries
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        fonts.forEachIndexed { index, font ->
-            val sampleFont = when (font) {
-                AppSettings.FontFamily.SANS_SERIF -> ComposeFontFamily(Font(R.font.google_sans_flex))
-                AppSettings.FontFamily.MONOSPACE -> ComposeFontFamily(Font(R.font.google_sans_code))
+    ConnectedChoiceRow(AppSettings.FontFamily.entries, selectedFont, onSelected) { font, _ ->
+        Text(
+            text = stringResource(R.string.settings_font_sample),
+            fontFamily = when (font) {
+                AppSettings.FontFamily.SANS_SERIF -> GoogleSansFlex
+                AppSettings.FontFamily.MONOSPACE -> GoogleSansCode
                 AppSettings.FontFamily.SYSTEM -> ComposeFontFamily.SansSerif
-            }
-            SegmentedButton(
-                selected = selectedFont == font,
-                onClick = { onSelected(font) },
-                shape = SegmentedButtonDefaults.itemShape(index, fonts.size),
-                icon = {},
-                label = {
-                    Text(
-                        text = stringResource(R.string.settings_font_sample),
-                        fontFamily = sampleFont,
-                        fontSize = 14.sp,
-                    )
-                },
-                modifier = Modifier.weight(1f),
-            )
-        }
+            },
+            maxLines = 1,
+        )
     }
     Spacer(Modifier.height(8.dp))
 }

@@ -1,5 +1,6 @@
 package com.praveenpuglia.cleansms
 
+import com.praveenpuglia.cleansms.ui.useSharedAxisTransitions
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -32,6 +33,7 @@ class NewMessageActivity : AppCompatActivity() {
         FontThemeHelper.apply(this)
         AppCompatDelegate.setDefaultNightMode(AppSettings.getThemeMode(this))
         super.onCreate(savedInstanceState)
+        useSharedAxisTransitions()
 
         loadContacts()
         setupSimSelector()

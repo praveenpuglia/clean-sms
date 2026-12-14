@@ -17,7 +17,8 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.praveenpuglia.cleansms"
     compileSdk {
-        version = release(37)
+        // Compose 1.13 (BOM 2026.12) needs the 37.1 platform
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
@@ -70,6 +71,13 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        // Material 3 Expressive (theme, motion, shapes, components) is used throughout the UI
+        optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
     }
 }
 

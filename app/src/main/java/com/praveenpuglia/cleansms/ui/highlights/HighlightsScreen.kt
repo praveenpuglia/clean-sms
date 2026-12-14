@@ -43,7 +43,10 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.animation.core.Animatable
+import com.praveenpuglia.cleansms.ui.EmptyStateShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,10 +73,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.google.android.material.color.MaterialColors
 import com.praveenpuglia.cleansms.R
 import com.praveenpuglia.cleansms.highlights.AccountBalance
@@ -125,9 +126,7 @@ private fun Header(onOpenSettings: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.highlights_title),
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.42.sp,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 modifier = Modifier.padding(start = 8.dp),
             )
             Box(Modifier.weight(1f).padding(start = 8.dp)) { ExperimentalLabel() }
@@ -201,7 +200,7 @@ private fun ExperimentalLabel() {
 @Composable
 private fun Loading() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        LoadingIndicator(Modifier.size(36.dp))
         Text(stringResource(R.string.highlights_loading), style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -247,16 +246,21 @@ private fun MoneyCard(entries: List<MoneyEntry>, onOpenMoney: () -> Unit, onOpen
 @Composable
 private fun Totals(spentPaise: Long, receivedPaise: Long, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth()) {
-        Figure(stringResource(R.string.money_spent), AmountPrivacy.rupees(spentPaise), MaterialTheme.colorScheme.error, Modifier.weight(1f))
-        Figure(stringResource(R.string.money_received), AmountPrivacy.rupees(receivedPaise), creditColor(), Modifier.weight(1f))
+        Figure(stringResource(R.string.money_spent), spentPaise, MaterialTheme.colorScheme.error, Modifier.weight(1f))
+        Figure(stringResource(R.string.money_received), receivedPaise, creditColor(), Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun Figure(label: String, value: String, color: Color, modifier: Modifier) {
+private fun Figure(label: String, paise: Long, color: Color, modifier: Modifier) {
+    // Counts up to the total when it first shows (and glides when it changes), then settles on the exact value
+    val counter = remember { Animatable(0f) }
+    val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    LaunchedEffect(paise) { counter.animateTo(paise.toFloat(), spec) }
+    val shown = if (counter.isRunning) counter.value.toLong() else paise
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = color, modifier = Modifier.hiddenAmount())
+        Text(AmountPrivacy.rupees(shown), style = MaterialTheme.typography.headlineSmallEmphasized, color = color, modifier = Modifier.hiddenAmount())
     }
 }
 
@@ -447,7 +451,7 @@ fun MoneyScreen(
                 IconButton(onClick = onBack) {
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.settings_back))
                 }
-                Text(stringResource(R.string.highlights_money), fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+                Text(stringResource(R.string.highlights_money), style = MaterialTheme.typography.headlineMediumEmphasized, modifier = Modifier.padding(start = 8.dp))
                 Box(Modifier.padding(start = 8.dp).weight(1f)) { ExperimentalLabel() }
                 HideAmountsButton()
                 if (entries != null) {
@@ -546,12 +550,16 @@ private fun MoneyList(shown: List<MoneyEntry>, showAccount: Boolean, listState: 
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 88.dp)) {
             if (days.isEmpty()) {
                 item {
-                    Text(
-                        stringResource(R.string.money_month_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp),
-                    )
+                    Column(Modifier.fillParentMaxWidth().padding(top = 64.dp, start = 32.dp, end = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        EmptyStateShape(R.drawable.ic_sync_alt)
+                        Text(
+                            stringResource(R.string.money_month_empty),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 20.dp),
+                        )
+                    }
                 }
             }
             days.forEach { (day, dayEntries) ->
@@ -563,7 +571,9 @@ private fun MoneyList(shown: List<MoneyEntry>, showAccount: Boolean, listState: 
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
                     )
                 }
-                items(dayEntries, key = { it.messageId }) { MoneyRow(it, timeOnly = true, showAccount = showAccount, onClick = { onOpenEntry(it) }) }
+                items(dayEntries, key = { it.messageId }) {
+                    Box(Modifier.animateItem()) { MoneyRow(it, timeOnly = true, showAccount = showAccount, onClick = { onOpenEntry(it) }) }
+                }
             }
             if (days.isNotEmpty()) {
                 item {
@@ -576,7 +586,12 @@ private fun MoneyList(shown: List<MoneyEntry>, showAccount: Boolean, listState: 
                 }
             }
         }
-        AnimatedVisibility(scrolled, Modifier.align(Alignment.BottomEnd).padding(16.dp), enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+        AnimatedVisibility(
+            scrolled,
+            Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()),
+            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()),
+        ) {
             SmallFloatingActionButton(onClick = { scope.launch { listState.animateScrollToItem(0) } }) {
                 Icon(painterResource(R.drawable.ic_arrow_upward), contentDescription = stringResource(R.string.money_scroll_to_top))
             }

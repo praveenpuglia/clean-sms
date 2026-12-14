@@ -1,5 +1,6 @@
 package com.praveenpuglia.cleansms
 
+import com.praveenpuglia.cleansms.ui.useSharedAxisTransitions
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -18,6 +19,7 @@ class MoneyActivity : AppCompatActivity() {
         FontThemeHelper.apply(this)
         AppCompatDelegate.setDefaultNightMode(AppSettings.getThemeMode(this))
         super.onCreate(savedInstanceState)
+        useSharedAxisTransitions()
         AmountPrivacy.load(this) // before the first frame, so a hidden amount never flashes
         setContent {
             CleanSmsTheme {

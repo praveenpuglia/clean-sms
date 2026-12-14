@@ -43,9 +43,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -142,10 +140,7 @@ fun NewMessageScreen(
                     }
                     Text(
                         text = stringResource(R.string.new_message_title),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
+                        style = MaterialTheme.typography.headlineMediumEmphasized,
                         modifier = Modifier.padding(start = 4.dp),
                     )
                 }
@@ -324,8 +319,7 @@ private fun ContactSuggestionRow(contact: ContactSuggestion, onClick: () -> Unit
                 } else {
                     contact.name
                 },
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodyLargeEmphasized,
             )
             Text(
                 contact.phoneNumber,

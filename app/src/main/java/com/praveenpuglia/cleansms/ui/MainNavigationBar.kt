@@ -3,8 +3,8 @@ package com.praveenpuglia.cleansms.ui
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
@@ -15,8 +15,8 @@ enum class MainTab { MESSAGES, HIGHLIGHTS }
 
 @Composable
 fun MainNavigationBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
-    NavigationBar {
-        NavigationBarItem(
+    ShortNavigationBar {
+        ShortNavigationBarItem(
             selected = selected == MainTab.MESSAGES,
             onClick = { onSelect(MainTab.MESSAGES) },
             icon = {
@@ -24,7 +24,7 @@ fun MainNavigationBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
             },
             label = { Text(stringResource(R.string.nav_messages)) },
         )
-        NavigationBarItem(
+        ShortNavigationBarItem(
             selected = selected == MainTab.HIGHLIGHTS,
             onClick = { onSelect(MainTab.HIGHLIGHTS) },
             icon = {

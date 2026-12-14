@@ -130,6 +130,8 @@
     </array>
     <string-array name="whats_new_next">
         <item>Upcoming</item>
+        <item>A livelier look: springier motion, bolder titles, rows that slide into place, and screens that glide in and out.</item>
+        <item>Selecting messages brings up a floating toolbar for mark as read and delete.</item>
     </string-array>
     <string-array name="whats_new_4_2_2">
         <item>4.2.2</item>
