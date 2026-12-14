@@ -1,6 +1,8 @@
 package com.praveenpuglia.cleansms
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
 import android.widget.Toast
 import android.content.ClipboardManager
 import android.content.ClipData
@@ -418,12 +420,15 @@ private fun BulletList(points: List<String>, modifier: Modifier = Modifier) {
 private const val UPI_ID = "cleansms@axl"
 
 /**
- * Support Clean SMS: a tap hands a UPI payment to the phone's default UPI app (or Android's chooser), with the
- * amount left to the donor. Without a UPI app, or on a long press, the UPI ID is copied instead.
+ * Support Clean SMS: a tap shows a UPI QR code and the UPI ID to copy; a long press copies the ID directly.
+ * UPI apps block upi://pay links opened from other apps for person-to-person payments, but they accept the
+ * same link from a scanned QR code (a screenshot picked in their scanner works on this phone) or a pasted ID.
  */
 @Composable
 private fun DonateRow() {
     val context = LocalContext.current
+    var showQr by remember { mutableStateOf(false) }
+    // Android 13+ shows its own "copied" confirmation, so there's no toast
     fun copyId() {
         context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("UPI ID", UPI_ID))
     }
@@ -434,15 +439,7 @@ private fun DonateRow() {
                 onClickLabel = stringResource(R.string.settings_donate_action),
                 onLongClickLabel = stringResource(R.string.settings_donate_copy_action),
                 onLongClick = ::copyId,
-                onClick = {
-                    val payment = Intent(Intent.ACTION_VIEW, "upi://pay?pa=$UPI_ID&pn=Clean%20SMS&tn=Support%20Clean%20SMS&cu=INR".toUri())
-                    try {
-                        context.startActivity(payment)
-                    } catch (e: ActivityNotFoundException) {
-                        copyId()
-                        Toast.makeText(context, R.string.settings_donate_no_upi_app, Toast.LENGTH_LONG).show()
-                    }
-                },
+                onClick = { showQr = true },
             )
             .padding(vertical = 16.dp),
     ) {
@@ -452,6 +449,32 @@ private fun DonateRow() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+    if (showQr) {
+        AlertDialog(
+            onDismissRequest = { showQr = false },
+            title = { Text(stringResource(R.string.settings_donate_title)) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // Fixed black on white in both themes: scanners need the contrast
+                    Image(
+                        painterResource(R.drawable.upi_qr),
+                        contentDescription = stringResource(R.string.settings_donate_qr_description, UPI_ID),
+                        modifier = Modifier.size(220.dp).clip(MaterialTheme.shapes.medium),
+                    )
+                    Text(stringResource(R.string.settings_donate_qr_hint, UPI_ID), style = MaterialTheme.typography.bodyMedium)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    copyId()
+                    showQr = false
+                }) { Text(stringResource(R.string.settings_donate_copy)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showQr = false }) { Text(stringResource(R.string.settings_donate_close)) }
+            },
         )
     }
 }

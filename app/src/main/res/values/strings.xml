@@ -129,6 +129,7 @@
     </array>
     <string-array name="whats_new_next">
         <item>Upcoming</item>
+        <item>The UPI tip in Settings › About now shows a QR code to scan, and a button to copy the UPI ID.</item>
     </string-array>
     <string-array name="whats_new_4_2_1">
         <item>4.2.1</item>
@@ -229,9 +230,12 @@
     </string-array>
     <string name="settings_donate_title">Support Clean SMS</string>
     <string name="settings_donate_subtitle">Send a tip of any amount by UPI to %1$s</string>
-    <string name="settings_donate_action">tip by UPI</string>
+    <string name="settings_donate_action">show the UPI QR code</string>
     <string name="settings_donate_copy_action">copy the UPI ID</string>
-    <string name="settings_donate_no_upi_app">No UPI app on this phone, so the UPI ID was copied. Pay it from any UPI app.</string>
+    <string name="settings_donate_qr_description">UPI QR code for %1$s</string>
+    <string name="settings_donate_qr_hint">Scan it with any UPI app. On this phone, take a screenshot and pick it from your UPI app\'s scanner, or copy %1$s and pay it.</string>
+    <string name="settings_donate_copy">Copy UPI ID</string>
+    <string name="settings_donate_close">Close</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_subtitle">Save your text messages to a file, or bring them back from one.</string>
     <string-array name="settings_backup_info">
