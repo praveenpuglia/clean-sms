@@ -52,6 +52,10 @@ The workflow then:
 - creates the GitHub Release with generated notes and `CleanSMS-vX.Y.Z.apk` / `.aab` attached
 - uploads the AAB to Google Play as picked above
 
+### Baseline profile
+
+The workflow regenerates the baseline and startup profiles on an emulator before building (about 5 extra minutes) and commits them with the version bump: their rules match exact method signatures, so a stale profile covers less of the app with every release. If regeneration fails, the release still goes out with the committed profile and the run summary carries a warning. To regenerate or measure locally, see `scripts/baseline-profile.sh`.
+
 ### Version Numbering
 
 Semantic versioning, `vMAJOR.MINOR.PATCH`, chosen by the bump above. Use Conventional Commit messages so `auto` picks the right bump.

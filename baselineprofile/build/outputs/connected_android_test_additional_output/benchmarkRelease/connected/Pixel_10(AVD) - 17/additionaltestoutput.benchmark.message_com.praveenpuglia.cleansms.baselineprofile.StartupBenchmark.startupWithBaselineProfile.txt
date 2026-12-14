@@ -1,0 +1,9 @@
+WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+StartupBenchmark_startupWithBaselineProfile
+  timeToInitialDisplayMs   [min 129.9](file://StartupBenchmark_startupWithBaselineProfile_iter004_2026-12-14-08-17-36.perfetto-trace),   [median 138.7](file://StartupBenchmark_startupWithBaselineProfile_iter005_2026-12-14-08-17-39.perfetto-trace),   [max 152.6](file://StartupBenchmark_startupWithBaselineProfile_iter002_2026-12-14-08-17-31.perfetto-trace)
+    Traces: Iteration [0](file://StartupBenchmark_startupWithBaselineProfile_iter000_2026-12-14-08-17-26.perfetto-trace) [1](file://StartupBenchmark_startupWithBaselineProfile_iter001_2026-12-14-08-17-29.perfetto-trace) [2](file://StartupBenchmark_startupWithBaselineProfile_iter002_2026-12-14-08-17-31.perfetto-trace) [3](file://StartupBenchmark_startupWithBaselineProfile_iter003_2026-12-14-08-17-34.perfetto-trace) [4](file://StartupBenchmark_startupWithBaselineProfile_iter004_2026-12-14-08-17-36.perfetto-trace) [5](file://StartupBenchmark_startupWithBaselineProfile_iter005_2026-12-14-08-17-39.perfetto-trace) [6](file://StartupBenchmark_startupWithBaselineProfile_iter006_2026-12-14-08-17-41.perfetto-trace) [7](file://StartupBenchmark_startupWithBaselineProfile_iter007_2026-12-14-08-17-44.perfetto-trace) [8](file://StartupBenchmark_startupWithBaselineProfile_iter008_2026-12-14-08-17-46.perfetto-trace) [9](file://StartupBenchmark_startupWithBaselineProfile_iter009_2026-12-14-08-17-49.perfetto-trace)

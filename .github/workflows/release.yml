@@ -127,6 +127,40 @@ jobs:
             echo "storeFile=keystore.jks"
           } > keystore.properties
 
+      # Rules match exact method signatures, so each release gets a profile of its own code. Same
+      # emulator as PR Tests (its cached snapshot). A failed run releases with the committed profile.
+      - name: Enable KVM
+        run: sudo chmod 666 /dev/kvm
+
+      - name: Restore AVD snapshot
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-35-pixel_6-google_apis
+
+      - name: Regenerate baseline profile
+        id: profile
+        continue-on-error: true
+        timeout-minutes: 20
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: scripts/baseline-profile.sh
+
+      - name: Keep the committed baseline profile
+        if: steps.profile.outcome == 'failure'
+        run: |
+          git checkout -- app/src/release/generated/baselineProfiles
+          echo "::warning::Baseline profile regeneration failed; this release ships the committed profile" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Build release APK and AAB
         run: |
           chmod +x ./gradlew
@@ -140,7 +174,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add app/build.gradle.kts app/src/main/res/values/strings.xml
+          git add app/build.gradle.kts app/src/main/res/values/strings.xml app/src/release/generated/baselineProfiles
           # build.gradle.kts can already be at the target version, in which case
           # there is nothing to commit and we just tag the current HEAD.
           if git diff --cached --quiet; then

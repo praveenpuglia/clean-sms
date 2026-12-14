@@ -4,6 +4,7 @@ import java.io.FileInputStream
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.baselineprofile)
 }
 
 // Load keystore properties
@@ -72,6 +73,11 @@ android {
     }
 }
 
+baselineProfile {
+    // Also writes a startup profile, so R8 puts startup classes in the primary dex
+    dexLayoutOptimization = true
+}
+
 dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
 
@@ -85,6 +91,9 @@ dependencies {
     debugCompileOnly(libs.androidx.compose.ui.tooling)
     // libphonenumber for robust phone number parsing/matching
     implementation(libs.libphonenumber)
+    // Installs the bundled baseline profile on sideloads too; Play installs it either way
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
