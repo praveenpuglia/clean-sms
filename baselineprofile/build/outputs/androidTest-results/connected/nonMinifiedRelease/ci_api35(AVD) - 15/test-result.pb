@@ -3,24 +3,24 @@ O
 BaselineProfileGenerator*com.praveenpuglia.cleansms.baselineprofilestartup"˚
 
 logcatandroidÂ
-‚/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/androidTest-results/connected/nonMinifiedRelease/Pixel_10(AVD) - 17/logcat-com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator-startup.txt"ù
+‚/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/androidTest-results/connected/nonMinifiedRelease/ci_api35(AVD) - 15/logcat-com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator-startup.txt"ù
 /
 $additionaltestoutput.benchmark.traceandroidÈ
-Ê/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/connected_android_test_additional_output/nonMinifiedRelease/connected/Pixel_10(AVD) - 17/BaselineProfileGenerator_startup-startup-prof-2026-12-14-08-19-33.txt"–
+Ê/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/connected_android_test_additional_output/nonMinifiedRelease/connected/ci_api35(AVD) - 15/BaselineProfileGenerator_startup-startup-prof-2026-12-14-12-04-45.txt"–
 1
 &additionaltestoutput.benchmark.messageandroidö
-ó/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/connected_android_test_additional_output/nonMinifiedRelease/connected/Pixel_10(AVD) - 17/additionaltestoutput.benchmark.message_com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator.startup.txt·
+ó/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/connected_android_test_additional_output/nonMinifiedRelease/connected/ci_api35(AVD) - 15/additionaltestoutput.benchmark.message_com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator.startup.txt·
 V
 BaselineProfileGenerator*com.praveenpuglia.cleansms.baselineprofilecommonJourneys"Ç
 
 logcatandroidÏ
-È/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/androidTest-results/connected/nonMinifiedRelease/Pixel_10(AVD) - 17/logcat-com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator-commonJourneys.txt"•
+È/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/androidTest-results/connected/nonMinifiedRelease/ci_api35(AVD) - 15/logcat-com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator-commonJourneys.txt"•
 /
 $additionaltestoutput.benchmark.traceandroidÒ
-Ó/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/connected_android_test_additional_output/nonMinifiedRelease/connected/Pixel_10(AVD) - 17/BaselineProfileGenerator_commonJourneys-baseline-prof-2026-12-14-08-22-55.txt"◊
+Ó/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/connected_android_test_additional_output/nonMinifiedRelease/connected/ci_api35(AVD) - 15/BaselineProfileGenerator_commonJourneys-baseline-prof-2026-12-14-12-08-59.txt"◊
 1
 &additionaltestoutput.benchmark.messageandroid°
-û/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/connected_android_test_additional_output/nonMinifiedRelease/connected/Pixel_10(AVD) - 17/additionaltestoutput.benchmark.message_com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator.commonJourneys.txt∞+
+û/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/connected_android_test_additional_output/nonMinifiedRelease/connected/ci_api35(AVD) - 15/additionaltestoutput.benchmark.message_com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator.commonJourneys.txt∞+
 U
 StartupBenchmark*com.praveenpuglia.cleansms.baselineprofilestartupWithoutProfile–(
 ´org.junit.AssumptionViolatedException: got: <false>, expected: is <true>
@@ -54,7 +54,7 @@ U
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
-	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
 #org.opentest4j.TestAbortedException˙org.opentest4j.TestAbortedException: org.junit.AssumptionViolatedException: got: <false>, expected: is <true>
 	at org.junit.Assume.assumeThat(Assume.java:106)
 	at org.junit.Assume.assumeTrue(Assume.java:50)
@@ -86,7 +86,7 @@ U
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
-	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
 
 	at com.android.tools.androidtest.testengine.descriptor.AndroidDynamicTestDescriptor.execute(AndroidDynamicTestDescriptor.kt:60)
 	at com.android.tools.androidtest.testengine.descriptor.AndroidDynamicTestDescriptor.execute(AndroidDynamicTestDescriptor.kt:36)
@@ -98,7 +98,7 @@ U
 "Å
 
 logcatandroidÎ
-Ë/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/androidTest-results/connected/nonMinifiedRelease/Pixel_10(AVD) - 17/logcat-com.praveenpuglia.cleansms.baselineprofile.StartupBenchmark-startupWithoutProfile.txt∫+
+Ë/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/androidTest-results/connected/nonMinifiedRelease/ci_api35(AVD) - 15/logcat-com.praveenpuglia.cleansms.baselineprofile.StartupBenchmark-startupWithoutProfile.txt∫+
 Z
 StartupBenchmark*com.praveenpuglia.cleansms.baselineprofilestartupWithBaselineProfile–(
 ´org.junit.AssumptionViolatedException: got: <false>, expected: is <true>
@@ -132,7 +132,7 @@ Z
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
-	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
 #org.opentest4j.TestAbortedException˙org.opentest4j.TestAbortedException: org.junit.AssumptionViolatedException: got: <false>, expected: is <true>
 	at org.junit.Assume.assumeThat(Assume.java:106)
 	at org.junit.Assume.assumeTrue(Assume.java:50)
@@ -164,7 +164,7 @@ Z
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
-	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
 
 	at com.android.tools.androidtest.testengine.descriptor.AndroidDynamicTestDescriptor.execute(AndroidDynamicTestDescriptor.kt:60)
 	at com.android.tools.androidtest.testengine.descriptor.AndroidDynamicTestDescriptor.execute(AndroidDynamicTestDescriptor.kt:36)
@@ -176,7 +176,7 @@ Z
 "Ü
 
 logcatandroid
-Ì/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/androidTest-results/connected/nonMinifiedRelease/Pixel_10(AVD) - 17/logcat-com.praveenpuglia.cleansms.baselineprofile.StartupBenchmark-startupWithBaselineProfile.txt*∏
+Ì/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/androidTest-results/connected/nonMinifiedRelease/ci_api35(AVD) - 15/logcat-com.praveenpuglia.cleansms.baselineprofile.StartupBenchmark-startupWithBaselineProfile.txt*∏
 
 device-infoandroidù
-ö/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/androidTest-results/connected/nonMinifiedRelease/Pixel_10(AVD) - 17/device-info.pb
+ö/Users/praveen/code/experiments/clean-sms/baselineprofile/build/outputs/androidTest-results/connected/nonMinifiedRelease/ci_api35(AVD) - 15/device-info.pb

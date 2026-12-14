@@ -1,0 +1,46 @@
+name: Regenerate baseline profile
+description: >
+  Runs scripts/baseline-profile.sh on the PR Tests emulator (its cached API 35 snapshot), writing
+  app/src/release/generated/baselineProfiles. Needs keystore.properties (the generator installs a
+  release-signed build). On failure, uploads the generator's test report and logcat.
+runs:
+  using: composite
+  steps:
+    - name: Enable KVM
+      shell: bash
+      run: sudo chmod 666 /dev/kvm
+
+    - name: Restore AVD snapshot
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          ~/.android/avd/*
+          ~/.android/adb*
+        key: avd-35-pixel_6-google_apis
+
+    # Like PR Tests: a "not responding" dialog on a slow CI emulator takes window focus from the app.
+    - name: Generate on the emulator
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 35
+        arch: x86_64
+        profile: pixel_6
+        target: google_apis
+        force-avd-creation: false
+        emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        disable-animations: true
+        script: |
+          adb shell settings put global hide_error_dialogs 1
+          adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+          scripts/baseline-profile.sh || { adb logcat -d > baselineprofile-logcat.txt; exit 1; }
+
+    - name: Upload generator report
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: baseline-profile-report
+        path: |
+          baselineprofile/build/reports/androidTests/connected
+          baselineprofile/build/outputs/androidTest-results/connected
+          baselineprofile-logcat.txt
+        if-no-files-found: ignore

@@ -1,6 +1,6 @@
 BaselineProfileGenerator_startup
-Total run time Ns: 51236416024.
-Baseline profile [results](file://BaselineProfileGenerator_startup-startup-prof-2026-12-14-08-19-33.txt)
+Total run time Ns: 80330395913.
+Baseline profile [results](file://BaselineProfileGenerator_startup-startup-prof-2026-12-14-12-04-45.txt)
 
 To copy the profile use:
 adb -e pull "/sdcard/Android/media/com.praveenpuglia.cleansms.baselineprofile/additional_test_output/BaselineProfileGenerator_startup-startup-prof.txt" .

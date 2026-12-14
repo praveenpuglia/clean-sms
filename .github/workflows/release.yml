@@ -127,33 +127,13 @@ jobs:
             echo "storeFile=keystore.jks"
           } > keystore.properties
 
-      # Rules match exact method signatures, so each release gets a profile of its own code. Same
-      # emulator as PR Tests (its cached snapshot). A failed run releases with the committed profile.
-      - name: Enable KVM
-        run: sudo chmod 666 /dev/kvm
-
-      - name: Restore AVD snapshot
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-35-pixel_6-google_apis
-
+      # Rules match exact method signatures, so each release gets a profile of its own code.
+      # A failed or hung run releases with the committed profile (the report is uploaded).
       - name: Regenerate baseline profile
         id: profile
         continue-on-error: true
         timeout-minutes: 20
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_6
-          target: google_apis
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: true
-          script: scripts/baseline-profile.sh
+        uses: ./.github/actions/baseline-profile
 
       - name: Keep the committed baseline profile
         if: steps.profile.outcome == 'failure'

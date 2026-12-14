@@ -57,7 +57,7 @@ The workflow then:
 
 ### Baseline profile
 
-The workflow regenerates the baseline and startup profiles on an emulator before building (about 5 extra minutes) and commits them with the version bump: their rules match exact method signatures, so a stale profile covers less of the app with every release. If regeneration fails, the release still goes out with the committed profile and the run summary carries a warning. To regenerate or measure locally, see `scripts/baseline-profile.sh`.
+The workflow regenerates the baseline and startup profiles on an emulator before building (about 5 extra minutes) and commits them with the version bump: their rules match exact method signatures, so a stale profile covers less of the app with every release. If regeneration fails, the release still goes out with the committed profile, the run summary carries a warning, and the generator's report and logcat are uploaded as the `baseline-profile-report` artifact. To try the CI generation without releasing, run **Actions → Baseline Profile** (it uploads the profiles, or the report). To regenerate or measure locally, see `scripts/baseline-profile.sh`.
 
 ### Version Numbering
 

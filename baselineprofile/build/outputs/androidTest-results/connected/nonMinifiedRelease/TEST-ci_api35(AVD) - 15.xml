@@ -1,15 +1,15 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuites tests="4" failures="2" errors="0" skipped="0" time="0.000" timestamp="2026-12-14T08:22:56" hostname="localhost">
-  <testsuite name="com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator" tests="2" failures="0" errors="0" skipped="0" time="253.579" timestamp="2026-12-14T08:22:56" hostname="localhost">
+<testsuites tests="4" failures="2" errors="0" skipped="0" time="0.000" timestamp="2026-12-14T12:08:59" hostname="localhost">
+  <testsuite name="com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator" tests="2" failures="0" errors="0" skipped="0" time="334.270" timestamp="2026-12-14T12:08:59" hostname="localhost">
     <properties>
-      <property name="device" value="emulator-5554" />
+      <property name="device" value="emulator-5556" />
     </properties>
-    <testcase name="startup" classname="com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator" time="51.241" />
-    <testcase name="commonJourneys" classname="com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator" time="202.338" />
+    <testcase name="startup" classname="com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator" time="80.363" />
+    <testcase name="commonJourneys" classname="com.praveenpuglia.cleansms.baselineprofile.BaselineProfileGenerator" time="253.907" />
   </testsuite>
-  <testsuite name="com.praveenpuglia.cleansms.baselineprofile.StartupBenchmark" tests="2" failures="2" errors="0" skipped="0" time="0.000" timestamp="2026-12-14T08:22:56" hostname="localhost">
+  <testsuite name="com.praveenpuglia.cleansms.baselineprofile.StartupBenchmark" tests="2" failures="2" errors="0" skipped="0" time="0.000" timestamp="2026-12-14T12:08:59" hostname="localhost">
     <properties>
-      <property name="device" value="emulator-5554" />
+      <property name="device" value="emulator-5556" />
     </properties>
     <testcase name="startupWithoutProfile" classname="com.praveenpuglia.cleansms.baselineprofile.StartupBenchmark" time="0.000">
       <failure>org.junit.AssumptionViolatedException: got: &lt;false&gt;, expected: is &lt;true&gt;
@@ -43,7 +43,7 @@
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
-	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
 </failure>
     </testcase>
     <testcase name="startupWithBaselineProfile" classname="com.praveenpuglia.cleansms.baselineprofile.StartupBenchmark" time="0.000">
@@ -78,7 +78,7 @@
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
-	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
 </failure>
     </testcase>
   </testsuite>
