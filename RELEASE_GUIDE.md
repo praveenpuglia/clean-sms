@@ -18,8 +18,11 @@
    - `KEY_PASSWORD`: `THE_PASSWORD_YOU_SET`
    - `RELEASE_TOKEN`: a fine-grained personal access token from a repo admin (see below)
    - `SERVICE_ACCOUNT_JSON`: the JSON key of a Google Cloud service account that has the Google Play
-     Android Developer API enabled and is invited in **Play Console → Users and permissions** with
-     release permissions for this app
+     Android Developer API enabled in its Cloud project, and is invited in **Play Console → Users and
+     permissions** with **App permissions** for Clean SMS: *View app information* and *Release apps to
+     testing tracks*. Then run **Actions → Play Check → Run workflow**: it names the service account
+     the key belongs to and tries to open an edit, without uploading anything, so a permission
+     problem shows up there instead of at the end of a release.
 
 4. Create `RELEASE_TOKEN`. `main` requires local signoffs before anything lands, and on a personal
    repo GitHub Actions can't bypass that rule, so the Release workflow pushes its version-bump

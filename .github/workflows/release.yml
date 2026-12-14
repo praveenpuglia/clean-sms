@@ -217,7 +217,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
           packageName: com.praveenpuglia.cleansms
           releaseFiles: CleanSMS-v${{ steps.version.outputs.version }}.aab
-          track: ${{ inputs.play }}
+          tracks: ${{ inputs.play }}
           whatsNewDirectory: whatsnew
 
       - name: Show internal app sharing link
