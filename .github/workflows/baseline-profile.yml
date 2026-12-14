@@ -1,0 +1,51 @@
+name: Baseline Profile
+
+# Manual only: regenerates the baseline and startup profiles on the CI emulator, as the Release
+# workflow does, without releasing. Uploads them as an artifact (or the report, if it fails).
+#   gh workflow run baseline-profile.yml -f ref=<branch>
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA. Empty uses the branch the workflow runs from.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The generator installs a release-signed build, as in the Release workflow
+      - name: Decode keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_FILE }}" | base64 -d > keystore.jks
+          {
+            echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
+            echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
+            echo "keyAlias=${{ secrets.KEY_ALIAS }}"
+            echo "storeFile=keystore.jks"
+          } > keystore.properties
+
+      - uses: ./.github/actions/baseline-profile
+
+      - name: Upload profiles
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseline-profiles
+          path: app/src/release/generated/baselineProfiles
