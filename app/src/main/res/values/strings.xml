@@ -131,6 +131,9 @@
     </array>
     <string-array name="whats_new_next">
         <item>Upcoming</item>
+        <item>Highlights › Bills: card statements, loan EMIs and phone bills from your messages, with due dates and whether they\'re paid.</item>
+        <item>Highlights › Travel: your upcoming train trips from IRCTC and Indian Railways messages, with PNR status, running status and food ordering a tap away.</item>
+        <item>Privacy mode hides amounts in Bills and Travel too.</item>
     </string-array>
     <string-array name="whats_new_4_3_0">
         <item>4.3.0</item>

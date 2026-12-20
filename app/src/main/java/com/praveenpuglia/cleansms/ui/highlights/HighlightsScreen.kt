@@ -515,8 +515,8 @@ private fun BillDetailsSheet(entry: BillEntry, onOpenBill: () -> Unit, onOpenPay
                 }
             }
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Fact(stringResource(R.string.bill_details_total), formatRupees(bill.totalPaise))
-                bill.minimumPaise?.let { Fact(stringResource(R.string.bill_details_minimum), formatRupees(it)) }
+                Fact(stringResource(R.string.bill_details_total), AmountPrivacy.rupees(bill.totalPaise))
+                bill.minimumPaise?.let { Fact(stringResource(R.string.bill_details_minimum), AmountPrivacy.rupees(it)) }
                 Fact(stringResource(R.string.bill_details_due), longDate(bill.dueDate))
             }
             SheetHeading(stringResource(R.string.bill_details_bill))
@@ -532,7 +532,7 @@ private fun BillDetailsSheet(entry: BillEntry, onOpenBill: () -> Unit, onOpenPay
             }
             entry.payments.forEach { payment ->
                 MessageLine(
-                    stringResource(R.string.bill_payment, formatRupees(payment.txn.amountPaise), longDate(payment.date.toLocalDate())),
+                    stringResource(R.string.bill_payment, AmountPrivacy.rupees(payment.txn.amountPaise), longDate(payment.date.toLocalDate())),
                     onClick = { onOpenPayment(payment) },
                 )
             }
@@ -609,8 +609,9 @@ private fun BillRow(entry: BillEntry, onClick: () -> Unit) {
             )
         }
         Text(
-            formatRupees(bill.totalPaise),
+            AmountPrivacy.rupees(bill.totalPaise),
             style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.hiddenAmount(),
             color = when {
                 urgent -> MaterialTheme.colorScheme.error
                 muted -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -636,7 +637,7 @@ private fun billStatus(entry: BillEntry): String {
     val dueOn = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale(), "dMMM"), locale()).format(bill.dueDate)
     val main = when (entry.status) {
         BillStatus.PAID -> stringResource(R.string.bill_paid)
-        BillStatus.PARTLY_PAID -> stringResource(R.string.bill_partly_paid, formatRupees(bill.totalPaise - entry.paidPaise))
+        BillStatus.PARTLY_PAID -> stringResource(R.string.bill_partly_paid, AmountPrivacy.rupees(bill.totalPaise - entry.paidPaise))
         BillStatus.PASSED -> stringResource(R.string.bill_passed, dueOn)
         // Long past: maybe paid in a way no message shows, so don't claim "overdue by 200 days"
         BillStatus.OVERDUE if -days > 30 -> stringResource(R.string.bill_no_payment_found)
@@ -644,7 +645,7 @@ private fun billStatus(entry: BillEntry): String {
         BillStatus.DUE -> if (days == 0) stringResource(R.string.bill_due_today) else pluralStringResource(R.plurals.bill_due_in, days, days)
     }
     val extra = if (entry.status == BillStatus.DUE || (entry.status == BillStatus.OVERDUE && -days <= 30)) {
-        listOfNotNull(dueOn, bill.minimumPaise?.let { stringResource(R.string.bill_minimum, formatRupees(it)) })
+        listOfNotNull(dueOn, bill.minimumPaise?.let { stringResource(R.string.bill_minimum, AmountPrivacy.rupees(it)) })
     } else {
         emptyList()
     }
@@ -770,7 +771,7 @@ private fun TripDetailsSheet(trip: TrainTrip, onOpenMessage: (TripMessage) -> Un
                 trip.departure?.let { Fact(stringResource(R.string.trip_details_departure), timeFormat.format(it)) }
                 trip.travelClass?.let { Fact(stringResource(R.string.trip_details_class), it) }
                 if (trip.seats.isNotEmpty()) Fact(stringResource(R.string.trip_details_seats), trip.seats.joinToString("\n"))
-                trip.farePaise?.let { Fact(stringResource(R.string.trip_details_fare), formatRupees(it)) }
+                trip.farePaise?.let { Fact(stringResource(R.string.trip_details_fare), AmountPrivacy.rupees(it)) }
                 Fact(stringResource(R.string.trip_details_chart), stringResource(if (trip.chartPrepared) R.string.trip_chart_prepared else R.string.trip_chart_not_yet))
             }
             if (trip.date >= LocalDate.now() && trip.status != TripStatus.CANCELLED) {
@@ -844,8 +845,8 @@ fun TravelScreen(
                 IconButton(onClick = onBack) {
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.settings_back))
                 }
-                Text(stringResource(R.string.travel_title), fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
-                Box(Modifier.padding(start = 8.dp)) { ExperimentalLabel() }
+                Text(stringResource(R.string.travel_title), style = MaterialTheme.typography.headlineMediumEmphasized, modifier = Modifier.padding(start = 8.dp))
+                Box(Modifier.padding(start = 8.dp).weight(1f)) { ExperimentalLabel() }
             }
             when {
                 loadFailed -> Text(stringResource(R.string.highlights_load_failed), Modifier.padding(16.dp))
@@ -906,8 +907,9 @@ fun BillsScreen(
                 IconButton(onClick = onBack) {
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.settings_back))
                 }
-                Text(stringResource(R.string.bills_title), fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
-                Box(Modifier.padding(start = 8.dp)) { ExperimentalLabel() }
+                Text(stringResource(R.string.bills_title), style = MaterialTheme.typography.headlineMediumEmphasized, modifier = Modifier.padding(start = 8.dp))
+                Box(Modifier.padding(start = 8.dp).weight(1f)) { ExperimentalLabel() }
+                HideAmountsButton()
             }
             when {
                 loadFailed -> Text(stringResource(R.string.highlights_load_failed), Modifier.padding(16.dp))
