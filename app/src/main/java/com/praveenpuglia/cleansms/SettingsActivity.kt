@@ -1,6 +1,7 @@
 package com.praveenpuglia.cleansms
 
-import com.praveenpuglia.cleansms.ui.useSharedAxisTransitions
+import com.praveenpuglia.cleansms.ui.WithBackgroundAccessBanner
+import com.praveenpuglia.cleansms.ui.useSlideTransitions
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
@@ -66,6 +67,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -94,7 +96,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         FontThemeHelper.apply(this)
         super.onCreate(savedInstanceState)
-        useSharedAxisTransitions()
+        useSlideTransitions()
         WhatsNew.load(this)
         showSettingsContent()
     }
@@ -119,72 +121,82 @@ private fun SettingsActivity.showSettingsContent() {
         }
         var showSenderLogos by remember { mutableStateOf(AppSettings.getShowSenderLogos(this)) }
         var deliveryReports by remember { mutableStateOf(AppSettings.getDeliveryReportsEnabled(this)) }
+        val features = remember {
+            ExperimentalFeature.entries.map { it to AppSettings.isFeatureEnabled(this, it) }.toMutableStateMap()
+        }
         var otpAutoDeleteAfter by remember { mutableStateOf(AppSettings.getOtpAutoDeleteAfter(this)) }
 
         CleanSmsTheme {
-            SettingsScreen(
-                themeMode = themeMode,
-                fontFamily = fontFamily,
-                defaultTab = defaultTab,
-                allTabEnabled = allTabEnabled,
-                promoNotificationsEnabled = promoNotificationsEnabled,
-                showSenderLogos = showSenderLogos,
-                deliveryReports = deliveryReports,
-                otpAutoDeleteAfter = otpAutoDeleteAfter,
-                versionName = BuildConfig.VERSION_NAME,
-                onBack = ::finish,
-                onThemeSelected = { selected ->
-                    themeMode = selected
-                    AppSettings.setThemeMode(this, selected)
-                    AppCompatDelegate.setDefaultNightMode(selected)
-                },
-                onFontSelected = { selected ->
-                    if (selected != fontFamily) {
-                        fontFamily = selected
-                        AppSettings.setFontFamily(this, selected)
-                        recreate()
-                    }
-                },
-                onDefaultTabSelected = { selected ->
-                    defaultTab = selected
-                    AppSettings.setDefaultTab(this, selected)
-                },
-                onAllTabChanged = { enabled ->
-                    allTabEnabled = enabled
-                    AppSettings.setAllTabEnabled(this, enabled)
-                    if (!enabled && defaultTab == AppSettings.DefaultTab.ALL) {
-                        defaultTab = AppSettings.DefaultTab.OTP
-                        AppSettings.setDefaultTab(this, AppSettings.DefaultTab.OTP)
-                    }
-                },
-                onPromoNotificationsChanged = { enabled ->
-                    promoNotificationsEnabled = enabled
-                    AppSettings.setPromoNotificationsEnabled(this, enabled)
-                },
-                onShowSenderLogosChanged = { enabled ->
-                    showSenderLogos = enabled
-                    AppSettings.setShowSenderLogos(this, enabled)
-                },
-                onDeliveryReportsChanged = { enabled ->
-                    deliveryReports = enabled
-                    AppSettings.setDeliveryReportsEnabled(this, enabled)
-                },
-                countOtpsDeletedNow = { after, includeExisting ->
-                    val on = AppSettings.getOtpAutoDeleteAfter(this).isPositive()
-                    when {
-                        on -> OtpCleanupReceiver.countDue(this, after, since = AppSettings.getOtpCleanupWatermark(this))
-                        includeExisting -> OtpCleanupReceiver.countDue(this, after, since = 0L)
-                        else -> 0
-                    }
-                },
-                onOtpAutoDeleteSaved = { after, includeExisting ->
-                    otpAutoDeleteAfter = after
-                    AppSettings.setOtpAutoDeleteAfter(this, after, includeExisting)
-                    OtpCleanupReceiver.request(this)
-                },
-                onTermsClick = { openUrl("https://clean-sms.praveenpuglia.com/tnc") },
-                onPrivacyClick = { openUrl("https://clean-sms.praveenpuglia.com/privacy-policy") },
-            )
+            WithBackgroundAccessBanner {
+                SettingsScreen(
+                    themeMode = themeMode,
+                    fontFamily = fontFamily,
+                    defaultTab = defaultTab,
+                    allTabEnabled = allTabEnabled,
+                    promoNotificationsEnabled = promoNotificationsEnabled,
+                    showSenderLogos = showSenderLogos,
+                    deliveryReports = deliveryReports,
+                    otpAutoDeleteAfter = otpAutoDeleteAfter,
+                    features = features,
+                    versionName = BuildConfig.VERSION_NAME,
+                    onBack = ::finish,
+                    onThemeSelected = { selected ->
+                        themeMode = selected
+                        AppSettings.setThemeMode(this, selected)
+                        AppCompatDelegate.setDefaultNightMode(selected)
+                    },
+                    onFontSelected = { selected ->
+                        if (selected != fontFamily) {
+                            fontFamily = selected
+                            AppSettings.setFontFamily(this, selected)
+                            recreate()
+                        }
+                    },
+                    onDefaultTabSelected = { selected ->
+                        defaultTab = selected
+                        AppSettings.setDefaultTab(this, selected)
+                    },
+                    onAllTabChanged = { enabled ->
+                        allTabEnabled = enabled
+                        AppSettings.setAllTabEnabled(this, enabled)
+                        if (!enabled && defaultTab == AppSettings.DefaultTab.ALL) {
+                            defaultTab = AppSettings.DefaultTab.OTP
+                            AppSettings.setDefaultTab(this, AppSettings.DefaultTab.OTP)
+                        }
+                    },
+                    onPromoNotificationsChanged = { enabled ->
+                        promoNotificationsEnabled = enabled
+                        AppSettings.setPromoNotificationsEnabled(this, enabled)
+                    },
+                    onShowSenderLogosChanged = { enabled ->
+                        showSenderLogos = enabled
+                        AppSettings.setShowSenderLogos(this, enabled)
+                    },
+                    onDeliveryReportsChanged = { enabled ->
+                        deliveryReports = enabled
+                        AppSettings.setDeliveryReportsEnabled(this, enabled)
+                    },
+                    onFeatureChanged = { feature, enabled ->
+                        features[feature] = enabled
+                        AppSettings.setFeatureEnabled(this, feature, enabled)
+                    },
+                    countOtpsDeletedNow = { after, includeExisting ->
+                        val on = AppSettings.getOtpAutoDeleteAfter(this).isPositive()
+                        when {
+                            on -> OtpCleanupReceiver.countDue(this, after, since = AppSettings.getOtpCleanupWatermark(this))
+                            includeExisting -> OtpCleanupReceiver.countDue(this, after, since = 0L)
+                            else -> 0
+                        }
+                    },
+                    onOtpAutoDeleteSaved = { after, includeExisting ->
+                        otpAutoDeleteAfter = after
+                        AppSettings.setOtpAutoDeleteAfter(this, after, includeExisting)
+                        OtpCleanupReceiver.request(this)
+                    },
+                    onTermsClick = { openUrl("https://clean-sms.praveenpuglia.com/tnc") },
+                    onPrivacyClick = { openUrl("https://clean-sms.praveenpuglia.com/privacy-policy") },
+                )
+            }
         }
     }
 }
@@ -194,6 +206,7 @@ object SettingsTestTags {
     const val ALL_TAB = "settings_all_tab"
     const val PROMO_NOTIFICATIONS = "settings_promo_notifications"
     const val SENDER_LOGOS = "settings_sender_logos"
+    fun feature(feature: ExperimentalFeature) = "settings_feature_${feature.key}"
     const val DELIVERY_REPORTS = "settings_delivery_reports"
     const val OTP_AUTO_DELETE = "settings_otp_auto_delete"
     const val OTP_AUTO_DELETE_DIALOG = "settings_otp_auto_delete_dialog"
@@ -212,6 +225,7 @@ private fun SettingsScreen(
     showSenderLogos: Boolean,
     deliveryReports: Boolean,
     otpAutoDeleteAfter: Duration,
+    features: Map<ExperimentalFeature, Boolean>,
     versionName: String,
     onBack: () -> Unit,
     onThemeSelected: (Int) -> Unit,
@@ -221,6 +235,7 @@ private fun SettingsScreen(
     onPromoNotificationsChanged: (Boolean) -> Unit,
     onShowSenderLogosChanged: (Boolean) -> Unit,
     onDeliveryReportsChanged: (Boolean) -> Unit,
+    onFeatureChanged: (ExperimentalFeature, Boolean) -> Unit,
     countOtpsDeletedNow: (after: Duration, includeExisting: Boolean) -> Int,
     onOtpAutoDeleteSaved: (after: Duration, includeExisting: Boolean) -> Unit,
     onTermsClick: () -> Unit,
@@ -278,6 +293,17 @@ private fun SettingsScreen(
                     testTag = SettingsTestTags.PROMO_NOTIFICATIONS,
                     onCheckedChange = onPromoNotificationsChanged,
                 )
+
+                SettingsSectionTitle(stringResource(R.string.highlights_experimental), topPadding = 24.dp)
+                ExperimentalFeature.entries.forEach { feature ->
+                    SettingsSwitchRow(
+                        title = stringResource(feature.title),
+                        subtitle = stringResource(feature.description),
+                        checked = features.getValue(feature),
+                        testTag = SettingsTestTags.feature(feature),
+                        onCheckedChange = { onFeatureChanged(feature, it) },
+                    )
+                }
 
                 SettingsSectionTitle(stringResource(R.string.settings_backup), topPadding = 24.dp, info = stringArrayResource(R.array.settings_backup_info).toList())
                 BackupSection()

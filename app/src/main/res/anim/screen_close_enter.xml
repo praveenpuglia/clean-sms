@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The screen underneath drifts back into place as it gets uncovered. No fades: both stay solid, so neither shows through the other. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="350"
+    android:fromXDelta="-25%"
+    android:interpolator="@interpolator/emphasized"
+    android:toXDelta="0" />

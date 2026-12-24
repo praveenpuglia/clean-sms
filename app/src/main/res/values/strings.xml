@@ -38,9 +38,17 @@
     <string name="tab_move_right">Move right</string>
     <string name="tab_all">All</string>
     <string name="tab_starred">Starred</string>
-    <string name="starred_empty">Star a message from its ⋮ menu and it appears here</string>
+    <string name="empty_unread_title">All caught up</string>
+    <string name="empty_unread_body">Nothing left to read here</string>
+    <string name="empty_tab_title">Nice and quiet</string>
+    <string name="empty_tab_body">No messages here. Enjoy your clutter-free tab.</string>
+    <string name="empty_inbox_title">Nice and quiet</string>
+    <string name="empty_inbox_body">No messages yet. Enjoy your clutter-free inbox.</string>
+    <string name="empty_starred_title">Keep the good ones close</string>
+    <string name="empty_starred_body">Tap and hold a message in a conversation, then star it to find it here</string>
     <string name="settings_all_tab_title">All messages tab</string>
     <string name="settings_all_tab_subtitle">Browse every message in one chronological list. The same view is also available from search</string>
+    <string name="settings_highlights_subtitle">A tab showing money in and out, read from bank alerts on your phone</string>
     <string name="settings_font_label">Font</string>
     <string name="settings_font_sample">Hello!</string>
     <string name="settings_title">Settings</string>
@@ -131,6 +139,12 @@
     </array>
     <string-array name="whats_new_next">
         <item>Upcoming</item>
+        <item>Deleted messages and conversations now go to Trash, in the ⋮ menu, for 30 days. Restore them just as they were.</item>
+        <item>Tap and hold messages in a conversation to copy, star or delete several at once.</item>
+        <item>Highlights starts locked: tap the eye to unlock it. Don\'t want it? Turn it off in Settings, under Experimental.</item>
+        <item>Background running is now optional in setup, with a banner to remind you.</item>
+        <item>Empty tabs have something nice to say, and screens slide in cleanly.</item>
+        <item>A little hat for December.</item>
     </string-array>
     <string-array name="whats_new_4_3_0">
         <item>4.3.0</item>
@@ -286,6 +300,7 @@
     </plurals>
     <string name="highlights_hide_amounts">Hide amounts</string>
     <string name="highlights_show_amounts">Show amounts</string>
+    <string name="highlights_unlock">Unlock Highlights</string>
     <string name="highlights_amount_hidden">Amount hidden</string>
     <string name="highlights_title">Highlights</string>
     <string name="highlights_note">Read from messages on this phone. Nothing leaves it. Highlights is experimental: tap any entry to check it against the message.</string>
@@ -389,7 +404,28 @@
     </plurals>
     <string name="dialog_delete_positive">Delete</string>
     <string name="dialog_delete_negative">Cancel</string>
-    <string name="toast_messages_deleted">Deleted</string>
+    <string name="toast_messages_deleted">Moved to Trash</string>
+    <string name="trash_title">Trash</string>
+    <string name="trash_note">Items are deleted for good after %1$d days here.</string>
+    <string name="trash_delete_note">You can restore from Trash for %1$d days.</string>
+    <string name="trash_empty_title">Nothing in the trash</string>
+    <string name="trash_empty_body">Messages you delete wait here for %1$d days, in case you change your mind</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_restored">Restored</string>
+    <string name="trash_restore_failed">Nothing was restored. Clean SMS needs to be your default SMS app.</string>
+    <string name="trash_delete_forever">Delete forever</string>
+    <string name="trash_delete_title">Delete forever?</string>
+    <string name="trash_delete_body">This can\'t be undone.</string>
+    <string name="trash_conversation">Conversation</string>
+    <string name="trash_conversation_detail">%1$s · %2$s</string>
+    <plurals name="trash_message_count">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
+    </plurals>
+    <plurals name="trash_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
     <string name="toast_messages_delete_failed">Nothing was deleted</string>
     <string name="toast_messages_marked_read">Marked as read</string>
     <string name="toast_messages_mark_read_failed">Couldn\'t mark as read</string>
@@ -400,7 +436,8 @@
     <string name="onboarding_default_description">Required to send and receive messages</string>
     <string name="onboarding_set_default">Set as Default</string>
     <string name="onboarding_background_title">Allow Running in Background</string>
-    <string name="onboarding_background_description">Ensures you receive messages even when the app is closed</string>
+    <string name="onboarding_background_description">Recommended. Some phones hold back new messages while the app is closed.</string>
+    <string name="background_banner">You might miss messages. Tap to let Clean SMS run in the background.</string>
     <string name="onboarding_allow">Allow</string>
     <string name="onboarding_privacy_note">You can change this anytime in your device settings.</string>
     <string name="onboarding_continue">Continue</string>
@@ -426,6 +463,11 @@
     <string name="thread_forward">Forward</string>
     <string name="thread_copy">Copy</string>
     <string name="thread_delete_title">Delete this message?</string>
+    <plurals name="thread_delete_title_multiple">
+        <item quantity="one">Delete %1$d message?</item>
+        <item quantity="other">Delete %1$d messages?</item>
+    </plurals>
+    <string name="thread_select">Select</string>
     <string name="trai_report_title">Report to TRAI?</string>
     <string name="trai_report_body">This sends a complaint by SMS to 1909, TRAI\'s free spam helpline, from the number that got this message. Your operator will reply with a complaint number.</string>
     <string name="trai_report_body_sim">This sends a complaint by SMS to 1909, TRAI\'s free spam helpline, from SIM %1$d, the number that got this message. Your operator will reply with a complaint number.</string>

@@ -1,6 +1,7 @@
 package com.praveenpuglia.cleansms
 
-import com.praveenpuglia.cleansms.ui.useSharedAxisTransitions
+import com.praveenpuglia.cleansms.ui.WithBackgroundAccessBanner
+import com.praveenpuglia.cleansms.ui.useSlideTransitions
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -29,15 +30,17 @@ class StatsActivity : AppCompatActivity() {
         FontThemeHelper.apply(this)
         AppCompatDelegate.setDefaultNightMode(AppSettings.getThemeMode(this))
         super.onCreate(savedInstanceState)
-        useSharedAxisTransitions()
+        useSlideTransitions()
 
         setContent {
             CleanSmsTheme {
-                StatsScreen(
-                    records = records,
-                    loadFailed = loadFailed,
-                    onBack = { onBackPressedDispatcher.onBackPressed() },
-                )
+                WithBackgroundAccessBanner {
+                    StatsScreen(
+                        records = records,
+                        loadFailed = loadFailed,
+                        onBack = { onBackPressedDispatcher.onBackPressed() },
+                    )
+                }
             }
         }
         loadStats()

@@ -1,7 +1,6 @@
 package com.praveenpuglia.cleansms
 
 import android.Manifest
-import android.annotation.SuppressLint
 import androidx.core.net.toUri
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -14,8 +13,6 @@ import android.app.role.RoleManager
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Bundle
-import android.os.PowerManager
-import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.setContent
@@ -42,6 +39,7 @@ import com.praveenpuglia.cleansms.highlights.AmountPrivacy
 import com.praveenpuglia.cleansms.highlights.HighlightsViewModel
 import com.praveenpuglia.cleansms.ui.MainNavigationBar
 import com.praveenpuglia.cleansms.ui.MainTab
+import com.praveenpuglia.cleansms.ui.WithBackgroundAccessBanner
 import com.praveenpuglia.cleansms.ui.highlights.HighlightsScreen
 import com.praveenpuglia.cleansms.ui.inbox.InboxScreen
 import com.praveenpuglia.cleansms.ui.onboarding.OnboardingScreen
@@ -89,6 +87,7 @@ class MainActivity : AppCompatActivity() {
     private var showOnboarding by mutableStateOf(true)
     private var promoMuted by mutableStateOf(false)
     private var showTabReorderHint by mutableStateOf(false)
+    private var highlightsEnabled by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         FontThemeHelper.apply(this)
@@ -99,6 +98,7 @@ class MainActivity : AppCompatActivity() {
         lastAppliedFontFamily = AppSettings.getFontFamily(this)
         inbox.configure(lastAppliedAllTabEnabled, AppSettings.getDefaultTab(this))
 
+        highlightsEnabled = AppSettings.isFeatureEnabled(this, ExperimentalFeature.HIGHLIGHTS)
         AmountPrivacy.load(this) // Highlights' privacy mode, before the first frame so a hidden amount never flashes
         WhatsNew.load(this)
         setContent {
@@ -107,11 +107,11 @@ class MainActivity : AppCompatActivity() {
                     OnboardingScreen(
                         state = onboardingUiState,
                         onSetDefault = ::requestDefaultSmsRole,
-                        onAllowBackground = ::requestBatteryOptimizationExemption,
+                        onAllowBackground = { BackgroundAccess.request(this) },
                         onContinue = ::completeOnboarding,
                     )
                 } else {
-                    MainContent()
+                    WithBackgroundAccessBanner { MainContent() }
                 }
             }
         }
@@ -144,6 +144,8 @@ class MainActivity : AppCompatActivity() {
             recreate()
             return
         }
+        highlightsEnabled = AppSettings.isFeatureEnabled(this, ExperimentalFeature.HIGHLIGHTS)
+        if (!highlightsEnabled) mainTab = MainTab.MESSAGES
         if (hasReadPermission()) {
             inbox.reload()
             if (mainTab == MainTab.HIGHLIGHTS) highlights.reload()
@@ -160,17 +162,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupDefaultSmsUi() {
         val isDefault = DefaultSmsHelper.isDefaultSmsApp(this)
-        val powerManager = getSystemService(PowerManager::class.java)
-        val isBatteryOptimizationIgnored = powerManager?.isIgnoringBatteryOptimizations(packageName) == true
+        val isBatteryOptimizationIgnored = BackgroundAccess.isAllowed(this)
         onboardingUiState = OnboardingUiState(isDefault, isBatteryOptimizationIgnored)
         
+        // Auto Backup restores the flag after a reinstall, but not the SMS role. Without the role setup starts over,
+        // and only Continue ends it: becoming the default app mustn't skip past the background step.
+        if (!isDefault) AppSettings.setOnboardingCompleted(this, false)
         val hasCompletedOnboarding = AppSettings.isOnboardingCompleted(this)
         
         Log.d("DefaultSmsUI", "isDefault=$isDefault pkg=${packageName} batteryIgnored=$isBatteryOptimizationIgnored hasCompletedOnboarding=$hasCompletedOnboarding")
         
-        // Check the live state, not just the flag: Auto Backup restores the flag after a reinstall,
-        // but the SMS role and the battery exemption don't come back with it.
-        if (!isDefault || !isBatteryOptimizationIgnored || !hasCompletedOnboarding) {
+        // Background access is optional: the banner asks for it
+        if (!isDefault || !hasCompletedOnboarding) {
             showOnboarding = true
             permissionRequired = false
         } else {
@@ -200,22 +203,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Product decision (2026-10): keep the one-tap exemption in onboarding. Stock Android delivers
-    // SMS to the default app in Doze without it (verified on API 37); revisit if Play review objects.
-    @SuppressLint("BatteryLife")
-    private fun requestBatteryOptimizationExemption() {
-        try {
-            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = "package:$packageName".toUri()
-            })
-        } catch (e: RuntimeException) {
-            Log.w("BatteryOptimization", "Request failed: ${e.message}")
-            Toast.makeText(this, R.string.toast_battery_optimization_settings, Toast.LENGTH_LONG).show()
-        }
-    }
-
     private fun completeOnboarding() {
-        if (!onboardingUiState.isDefaultSmsApp || !onboardingUiState.isBatteryOptimizationIgnored) return
+        if (!onboardingUiState.isDefaultSmsApp) return
 
         AppSettings.setOnboardingCompleted(this)
         showOnboarding = false
@@ -235,7 +224,8 @@ class MainActivity : AppCompatActivity() {
             modifier = Modifier.semantics { testTagsAsResourceId = true },
             contentWindowInsets = WindowInsets(0),
             bottomBar = {
-                if (!inbox.searchMode && !inbox.selectionMode) MainNavigationBar(mainTab, ::selectTab)
+                // With Highlights off there's only one place to be, so no bar
+                if (highlightsEnabled && !inbox.searchMode && !inbox.selectionMode) MainNavigationBar(mainTab, ::selectTab)
             },
         ) { padding ->
             // The bar's height is consumed here, so the screens' systemBarsPadding doesn't add it again
@@ -268,6 +258,7 @@ class MainActivity : AppCompatActivity() {
             searchMode = inbox.searchMode,
             searchQuery = inbox.searchQuery,
             unreadOnly = inbox.unreadOnly,
+            loaded = inbox.loaded,
             selectionMode = inbox.selectionMode,
             selectedThreadIds = inbox.selectedThreadIds,
             selectedMessageIds = inbox.selectedMessageIds,
@@ -279,6 +270,7 @@ class MainActivity : AppCompatActivity() {
             onSearchQueryChange = inbox::updateSearchQuery,
             onUnreadOnlyChange = inbox::setUnreadFilter,
             onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
+            onOpenTrash = { startActivity(Intent(this, TrashActivity::class.java)) },
             onOpenSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
             onNewMessage = { startActivity(Intent(this, NewMessageActivity::class.java)) },
             onThreadClick = ::handleThreadClick,

@@ -176,7 +176,7 @@ fun OnboardingScreen(
 
             Button(
                 onClick = onContinue,
-                enabled = state.isDefaultSmsApp && state.isBatteryOptimizationIgnored,
+                enabled = state.isDefaultSmsApp, // background access can wait: a banner keeps asking for it
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
                 modifier = Modifier

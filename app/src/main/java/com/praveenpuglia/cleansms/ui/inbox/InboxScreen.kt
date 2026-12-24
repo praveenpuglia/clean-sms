@@ -3,6 +3,10 @@ package com.praveenpuglia.cleansms.ui.inbox
 import androidx.compose.material3.BadgedBox
 import com.praveenpuglia.cleansms.WhatsNew
 import com.praveenpuglia.cleansms.ui.NewDot
+import com.praveenpuglia.cleansms.ui.SelectableRowSurface
+import com.praveenpuglia.cleansms.ui.SelectionCheck
+import com.praveenpuglia.cleansms.ui.SelectionHeader
+import com.praveenpuglia.cleansms.ui.SelectionToolbar
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
@@ -61,6 +65,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -86,31 +92,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
-import androidx.compose.animation.Crossfade
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MediumFloatingActionButton
-import androidx.compose.material3.toShape
-import com.praveenpuglia.cleansms.ui.EmptyStateShape
+import com.praveenpuglia.cleansms.ui.EmptyState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -153,7 +144,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -164,8 +154,11 @@ import com.praveenpuglia.cleansms.OtpMessageItem
 import com.praveenpuglia.cleansms.R
 import com.praveenpuglia.cleansms.SearchResultItem
 import com.praveenpuglia.cleansms.ThreadItem
+import com.praveenpuglia.cleansms.Trash
 import com.praveenpuglia.cleansms.ui.ContactAvatar
 import com.praveenpuglia.cleansms.ui.SimIndicator
+import java.time.LocalDate
+import java.time.Month
 import java.util.Calendar
 import java.util.Locale
 
@@ -207,6 +200,7 @@ object MainInboxTestTags {
     const val CLEAR_SEARCH = "main_clear_search"
     const val MORE = "main_more"
     const val STATS = "main_stats"
+    const val TRASH = "main_trash"
     const val EMPTY = "main_empty"
     const val UNREAD_CHIP = "main_unread_chip"
     const val FAB = "main_fab"
@@ -264,6 +258,8 @@ fun InboxScreen(
     onReorderPages: (List<InboxPage>) -> Unit = {},
     allSelected: Boolean = false,
     onExitSelection: () -> Unit = {},
+    onOpenTrash: () -> Unit = {},
+    loaded: Boolean = true,
     showTabReorderHint: Boolean = false,
     onTabReorderHintSeen: () -> Unit = {},
 ) {
@@ -274,10 +270,13 @@ fun InboxScreen(
             onDismissRequest = onDeleteDismiss,
             title = { Text(stringResource(R.string.dialog_delete_title)) },
             text = {
-                Text(
-                    if (count == 1) stringResource(R.string.dialog_delete_message_single)
-                    else pluralStringResource(R.plurals.dialog_delete_message_multiple, count, count),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (count == 1) stringResource(R.string.dialog_delete_message_single)
+                        else pluralStringResource(R.plurals.dialog_delete_message_multiple, count, count),
+                    )
+                    Text(stringResource(R.string.trash_delete_note, Trash.KEEP_DAYS))
+                }
             },
             confirmButton = { TextButton(onClick = onDeleteConfirm) { Text(stringResource(R.string.dialog_delete_positive)) } },
             dismissButton = { TextButton(onClick = onDeleteDismiss) { Text(stringResource(R.string.dialog_delete_negative)) } },
@@ -309,6 +308,7 @@ fun InboxScreen(
                     onSearch = { onSearchModeChange(true) },
                     onUnreadOnlyChange = onUnreadOnlyChange,
                     onOpenStats = onOpenStats,
+                    onOpenTrash = onOpenTrash,
                     onOpenSettings = onOpenSettings,
                     onExitSelection = onExitSelection,
                 )
@@ -332,6 +332,7 @@ fun InboxScreen(
                     allItems = allItems,
                     starredItems = starredItems,
                     unreadOnly = unreadOnly,
+                    loaded = loaded,
                     selectionMode = selectionMode,
                     selectedThreadIds = selectedThreadIds,
                     selectedMessageIds = selectedMessageIds,
@@ -365,49 +366,21 @@ fun InboxScreen(
                         )
                     }
                 }
-                AnimatedVisibility(
+                val hasSelection = selectedThreadIds.size + selectedMessageIds.size > 0
+                SelectionToolbar(
                     visible = selectionMode,
-                    enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it * 2 } + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                    exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it * 2 } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    allSelected = allSelected,
+                    onSelectAll = onSelectAll,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
-                    SelectionToolbar(
-                        hasSelection = selectedThreadIds.size + selectedMessageIds.size > 0,
-                        allSelected = allSelected,
-                        onSelectAll = onSelectAll,
-                        onMarkAsRead = onMarkAsRead,
-                        onDelete = onDeleteRequest,
-                    )
+                    IconButton(onClick = onMarkAsRead, enabled = hasSelection, shapes = IconButtonDefaults.shapes()) {
+                        Icon(painterResource(R.drawable.ic_mark_read), contentDescription = stringResource(R.string.mark_selected_read_content_description))
+                    }
+                    IconButton(onClick = onDeleteRequest, enabled = hasSelection, shapes = IconButtonDefaults.shapes()) {
+                        Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete_selected_content_description))
+                    }
                 }
             }
-        }
-    }
-}
-
-/** Selection actions float over the list, where the thumb already is, instead of crowding the header. */
-@Composable
-private fun SelectionToolbar(
-    hasSelection: Boolean,
-    allSelected: Boolean,
-    onSelectAll: () -> Unit,
-    onMarkAsRead: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    HorizontalFloatingToolbar(expanded = true, colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()) {
-        // Once everything is selected the same button deselects: it fills in and swaps to the deselect icon
-        IconToggleButton(checked = allSelected, onCheckedChange = { onSelectAll() }, shapes = IconButtonDefaults.toggleableShapes()) {
-            Crossfade(allSelected, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(), label = "selectAll") { all ->
-                Icon(
-                    painterResource(if (all) R.drawable.ic_deselect else R.drawable.ic_select_all),
-                    contentDescription = stringResource(if (all) R.string.deselect_all_content_description else R.string.select_all_content_description),
-                )
-            }
-        }
-        IconButton(onClick = onMarkAsRead, enabled = hasSelection, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(R.drawable.ic_mark_read), contentDescription = stringResource(R.string.mark_selected_read_content_description))
-        }
-        IconButton(onClick = onDelete, enabled = hasSelection, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete_selected_content_description))
         }
     }
 }
@@ -474,6 +447,7 @@ private fun InboxHeader(
     onSearch: () -> Unit,
     onUnreadOnlyChange: (Boolean) -> Unit,
     onOpenStats: () -> Unit,
+    onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
     onExitSelection: () -> Unit,
 ) {
@@ -482,87 +456,58 @@ private fun InboxHeader(
         Column {
             // At least one icon button tall in both modes, so the tabs and list below never shift
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, top = 16.dp, end = 20.dp).heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 16.dp, end = 12.dp).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val roll = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
-                val grow = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-                val fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-                val fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-                // Entering or leaving selection fades through: the old title fades out as the new one fades in,
-                // growing from 92% at its start edge. Within selection the count rolls like an odometer.
-                fun fadeThroughEnter(fromStart: Boolean) =
-                    fadeIn(fadeInSpec) + scaleIn(grow, initialScale = 0.92f, transformOrigin = TransformOrigin(if (fromStart) 0f else 1f, 0.5f))
-                AnimatedContent(
-                    targetState = if (selectionMode) selectionCount else -1,
-                    transitionSpec = {
-                        if (initialState >= 0 && targetState >= 0) {
-                            val up = targetState > initialState
-                            (slideInVertically(roll) { if (up) it else -it } + fadeIn(fadeOutSpec))
-                                .togetherWith(slideOutVertically(roll) { if (up) -it else it } + fadeOut(fadeOutSpec))
-                        } else {
-                            fadeThroughEnter(fromStart = true).togetherWith(fadeOut(fadeOutSpec))
-                        }.using(SizeTransform(clip = false))
-                    },
-                    contentAlignment = Alignment.CenterStart,
-                    modifier = Modifier.weight(1f).padding(start = 8.dp),
-                    label = "headerTitle",
-                ) { count ->
-                    Text(
-                        if (count >= 0) pluralStringResource(R.plurals.selection_count, count, count) else stringResource(R.string.header_messages),
-                        style = MaterialTheme.typography.headlineMediumEmphasized,
-                    )
-                }
-                AnimatedContent(
-                    targetState = selectionMode,
-                    transitionSpec = { fadeThroughEnter(fromStart = false).togetherWith(fadeOut(fadeOutSpec)).using(SizeTransform(clip = false)) },
-                    contentAlignment = Alignment.CenterEnd,
-                    label = "headerActions",
-                ) { selecting ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (selecting) {
-                            IconButton(onClick = onExitSelection, shapes = IconButtonDefaults.shapes()) {
-                                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.main_exit_selection))
+                SelectionHeader(
+                    selectionCount = if (selectionMode) selectionCount else 0,
+                    onExitSelection = onExitSelection,
+                    title = { MessagesTitle() },
+                ) {
+                    IconButton(onClick = onSearch, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(MainInboxTestTags.SEARCH)) {
+                        Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.main_search))
+                    }
+                    Box {
+                        IconButton(onClick = { menuExpanded = true }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(MainInboxTestTags.MORE)) {
+                            BadgedBox(badge = { if (WhatsNew.unseen) NewDot() }) {
+                                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more_options))
                             }
-                        } else {
-                            IconButton(onClick = onSearch, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(MainInboxTestTags.SEARCH)) {
-                                Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.main_search))
-                            }
-                            Box {
-                                IconButton(onClick = { menuExpanded = true }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(MainInboxTestTags.MORE)) {
-                                    BadgedBox(badge = { if (WhatsNew.unseen) NewDot() }) {
-                                        Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more_options))
-                                    }
-                                }
-                                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.main_unread_only)) },
-                                        onClick = {
-                                            menuExpanded = false
-                                            onUnreadOnlyChange(!unreadOnly)
-                                        },
-                                        trailingIcon = {
-                                            if (unreadOnly) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.stats_title)) },
-                                        onClick = {
-                                            menuExpanded = false
-                                            onOpenStats()
-                                        },
-                                        modifier = Modifier.testTag(MainInboxTestTags.STATS),
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.settings_title)) },
-                                        onClick = {
-                                            menuExpanded = false
-                                            onOpenSettings()
-                                        },
-                                        trailingIcon = { if (WhatsNew.unseen) NewDot() },
-                                    )
-                                }
-                            }
+                        }
+                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.main_unread_only)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onUnreadOnlyChange(!unreadOnly)
+                                },
+                                trailingIcon = {
+                                    if (unreadOnly) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.stats_title)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenStats()
+                                },
+                                modifier = Modifier.testTag(MainInboxTestTags.STATS),
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.trash_title)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenTrash()
+                                },
+                                modifier = Modifier.testTag(MainInboxTestTags.TRASH),
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.settings_title)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenSettings()
+                                },
+                                trailingIcon = { if (WhatsNew.unseen) NewDot() },
+                            )
                         }
                     }
                 }
@@ -573,7 +518,7 @@ private fun InboxHeader(
                     onClick = { onUnreadOnlyChange(false) },
                     label = { Text(stringResource(R.string.main_unread), style = MaterialTheme.typography.labelMedium) },
                     trailingIcon = { Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.main_clear_unread), modifier = Modifier.size(InputChipDefaults.IconSize)) },
-                    modifier = Modifier.padding(start = 28.dp, top = 6.dp).height(32.dp).testTag(MainInboxTestTags.UNREAD_CHIP),
+                    modifier = Modifier.padding(start = 20.dp, top = 6.dp).height(32.dp).testTag(MainInboxTestTags.UNREAD_CHIP),
                 )
             }
             TabReorderHint(show = showTabReorderHint && !selectionMode, onSeen = onTabReorderHintSeen) {
@@ -725,7 +670,10 @@ private fun InboxTabs(
                 width = Dp.Unspecified,
             )
         },
-        edgePadding = 20.dp,
+        // With the tab's own 16dp, the first label starts at 20dp, under the title. Tabs hug their labels: the
+        // default 90dp minimum centres short ones like OTP, pushing them further in.
+        edgePadding = 4.dp,
+        minTabWidth = 0.dp,
         containerColor = Color.Transparent,
         divider = {},
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp).onSizeChanged { rowWidth = it.width }.testTag(MainInboxTestTags.TABS),
@@ -920,6 +868,7 @@ private fun InboxPager(
     allItems: List<SearchResultItem>,
     starredItems: List<SearchResultItem>,
     unreadOnly: Boolean,
+    loaded: Boolean,
     selectionMode: Boolean,
     selectedThreadIds: Set<Long>,
     selectedMessageIds: Set<Long>,
@@ -949,15 +898,26 @@ private fun InboxPager(
     HorizontalPager(state = pagerState, modifier = modifier) { pageIndex ->
         val page = pages[pageIndex]
         val state = listStates[pageIndex]
-        when (page) {
+        val pageThreads = threads.filter {
+            (page !is InboxPage.CategoryPage || it.category == page.category) && (!unreadOnly || it.hasUnread)
+        }
+        val pageOtps = if (unreadOnly) otpMessages.filter(OtpMessageItem::isUnread) else otpMessages
+        val pageStarred = if (unreadOnly) starredItems.filter(SearchResultItem::isUnread) else starredItems
+        val empty = when (page) {
+            // Its items load after the threads do, so they can be empty for a moment while there are messages
+            InboxPage.All -> allItems.isEmpty() && pageThreads.isEmpty()
+            InboxPage.Starred -> pageStarred.isEmpty()
+            InboxPage.Otp -> pageOtps.isEmpty()
+            is InboxPage.CategoryPage -> pageThreads.isEmpty()
+        }
+        if (empty) {
+            // Until the first load finishes there's nothing to say yet
+            if (loaded) EmptyPage(page, unreadOnly)
+        } else when (page) {
             InboxPage.All -> MessageList(allItems, "", onMessageClick, Modifier.fillMaxSize(), state)
-            InboxPage.Starred -> {
-                val items = if (unreadOnly) starredItems.filter(SearchResultItem::isUnread) else starredItems
-                if (items.isEmpty()) EmptyPage(stringResource(R.string.starred_empty))
-                else MessageList(items, "", onMessageClick, Modifier.fillMaxSize(), state)
-            }
+            InboxPage.Starred -> MessageList(pageStarred, "", onMessageClick, Modifier.fillMaxSize(), state)
             InboxPage.Otp -> OtpList(
-                if (unreadOnly) otpMessages.filter(OtpMessageItem::isUnread) else otpMessages,
+                pageOtps,
                 selectionMode,
                 selectedMessageIds,
                 onOtpClick,
@@ -967,7 +927,7 @@ private fun InboxPager(
                 state,
             )
             is InboxPage.CategoryPage -> ThreadList(
-                threads.filter { it.category == page.category && (!unreadOnly || it.hasUnread) },
+                pageThreads,
                 selectionMode,
                 selectedThreadIds,
                 onThreadClick,
@@ -1009,7 +969,7 @@ private fun ThreadList(
     state: LazyListState,
 ) {
     FollowNewItemsAtTop(state, items.firstOrNull()?.threadId)
-    LazyColumn(state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    LazyColumn(state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
         itemsIndexed(items, key = { _, item -> item.threadId }) { index, item ->
             Column(Modifier.animateItem()) {
                 ThreadRow(item, selectionMode, item.threadId in selectedIds, onClick, onAvatarClick, onLongClick)
@@ -1094,7 +1054,7 @@ private fun OtpList(
     state: LazyListState,
 ) {
     FollowNewItemsAtTop(state, items.firstOrNull()?.messageId)
-    LazyColumn(state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    LazyColumn(state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
         itemsIndexed(items, key = { _, item -> item.messageId }) { index, item ->
           Column(Modifier.animateItem()) {
             val selected = item.messageId in selectedIds
@@ -1170,7 +1130,7 @@ private fun MessageList(
     state: LazyListState = rememberLazyListState(),
 ) {
     FollowNewItemsAtTop(state, items.firstOrNull()?.messageId)
-    LazyColumn(state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp), modifier = modifier.padding(horizontal = 16.dp)) {
+    LazyColumn(state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp), modifier = modifier.padding(horizontal = 8.dp)) {
         itemsIndexed(items, key = { _, item -> item.messageId }) { _, item ->
             Row(
                 modifier = Modifier.animateItem().fillMaxWidth().clip(MaterialTheme.shapes.large).clickable { onClick(item) }.padding(12.dp).testTag(MainInboxTestTags.message(item.messageId)),
@@ -1203,8 +1163,37 @@ private fun MessageList(
     }
 }
 
+/** "Messages", with a hat on the M in December. */
 @Composable
-private fun InboxAvatar(
+private fun MessagesTitle() {
+    val style = MaterialTheme.typography.headlineMediumEmphasized
+    val festive = remember { LocalDate.now().month == Month.DECEMBER }
+    var baseline by remember { mutableFloatStateOf(0f) }
+    Box(Modifier.padding(start = 8.dp)) {
+        Text(stringResource(R.string.header_messages), style = style, onTextLayout = { baseline = it.firstBaseline })
+        if (festive) {
+            // Sized by the title's font, so it still fits at large text sizes
+            val width = with(LocalDensity.current) { (style.fontSize * 0.72f).toDp() }
+            Image(
+                painterResource(R.drawable.santa_hat),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(width, width * HAT_ASPECT)
+                    .graphicsLayer {
+                        // Its brim rests on the top of the M: capitals are about 0.71 of the font size tall
+                        translationX = -size.width * 0.3f
+                        translationY = baseline - style.fontSize.toPx() * 0.66f - size.height
+                        rotationZ = -18f
+                    },
+            )
+        }
+    }
+}
+
+private const val HAT_ASPECT = 20f / 24f
+
+@Composable
+internal fun InboxAvatar(
     label: String,
     photoUri: String?,
     unread: Boolean,
@@ -1250,20 +1239,7 @@ private fun InboxAvatar(
                 Icon(painterResource(R.drawable.ic_warning), contentDescription = null, tint = MaterialTheme.colorScheme.onError, modifier = Modifier.padding(2.5.dp))
             }
         }
-        if (selection > 0.01f) {
-            // Spins and springs in (overshooting a little), so selecting feels like a stamp
-            Surface(
-                color = MaterialTheme.colorScheme.primary,
-                shape = MaterialShapes.Cookie9Sided.toShape(),
-                modifier = Modifier.align(Alignment.Center).size(48.dp).graphicsLayer {
-                    scaleX = selection
-                    scaleY = selection
-                    rotationZ = (1f - selection) * -120f
-                },
-            ) {
-                Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(12.dp))
-            }
-        }
+        SelectionCheck(selection, Modifier.align(Alignment.Center).size(48.dp))
     }
 }
 
@@ -1317,31 +1293,14 @@ private fun sameDay(first: Calendar, second: Calendar) =
 private val DAY_NAMES = arrayOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 private val MONTH_NAMES = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
-/** A selected row fills with a soft rounded container that fades in, instead of snapping to a flat colour. */
 @Composable
-private fun SelectableRowSurface(selected: Boolean, content: @Composable () -> Unit) {
-    val color by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0f),
-        MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "rowSelection",
-    )
-    Surface(color = color, shape = MaterialTheme.shapes.large, content = content)
-}
-
-@Composable
-private fun EmptyPage(text: String) {
-    Column(
-        Modifier.fillMaxSize().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        EmptyStateShape(R.drawable.ic_star_outline)
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 20.dp).testTag(MainInboxTestTags.EMPTY),
-        )
+private fun EmptyPage(page: InboxPage, unreadOnly: Boolean) {
+    val (icon, title, body) = when {
+        unreadOnly -> Triple(R.drawable.ic_done_all, R.string.empty_unread_title, R.string.empty_unread_body)
+        page == InboxPage.Starred -> Triple(R.drawable.ic_star_outline, R.string.empty_starred_title, R.string.empty_starred_body)
+        page == InboxPage.All -> Triple(R.drawable.ic_sun, R.string.empty_inbox_title, R.string.empty_inbox_body)
+        else -> Triple(R.drawable.ic_sun, R.string.empty_tab_title, R.string.empty_tab_body)
     }
+    // Keyed, so turning the filter on or off greets with the new state instead of swapping its text
+    key(title) { EmptyState(icon, stringResource(title), stringResource(body), Modifier.testTag(MainInboxTestTags.EMPTY)) }
 }

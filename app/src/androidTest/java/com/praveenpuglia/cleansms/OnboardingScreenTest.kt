@@ -21,7 +21,7 @@ class OnboardingScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun continueRequiresBothSetupStepsAndCompletedStepsCannotBeRepeated() {
+    fun continueNeedsOnlyTheDefaultAppStepAndCompletedStepsCannotBeRepeated() {
         var state by mutableStateOf(OnboardingUiState())
         var defaultClicks = 0
         var backgroundClicks = 0
@@ -48,7 +48,7 @@ class OnboardingScreenTest {
         composeRule.runOnIdle { state = state.copy(isDefaultSmsApp = true) }
         composeRule.onNodeWithTag(OnboardingTestTags.SET_DEFAULT).assertIsNotEnabled()
         composeRule.onNodeWithTag(OnboardingTestTags.ALLOW_BACKGROUND).assertIsEnabled()
-        composeRule.onNodeWithTag(OnboardingTestTags.CONTINUE).assertIsNotEnabled()
+        composeRule.onNodeWithTag(OnboardingTestTags.CONTINUE).assertIsEnabled()
 
         composeRule.runOnIdle { state = state.copy(isBatteryOptimizationIgnored = true) }
         composeRule.onNodeWithTag(OnboardingTestTags.ALLOW_BACKGROUND).assertIsNotEnabled()

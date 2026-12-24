@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -121,23 +122,24 @@ fun HighlightsScreen(
 
 @Composable
 private fun Header(onOpenSettings: () -> Unit) {
-    // Lined up with the Messages header: title 28dp and icons 20dp from the screen edges (16dp list padding + 4dp)
-    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // Lined up with the Messages header: title 20dp and icons 12dp from the screen edges (the list pads by 16dp)
+    Column(Modifier.padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.highlights_title),
                 style = MaterialTheme.typography.headlineMediumEmphasized,
-                modifier = Modifier.padding(start = 8.dp),
             )
             Box(Modifier.weight(1f).padding(start = 8.dp)) { ExperimentalLabel() }
-            HideAmountsButton()
-            MoreMenu(onOpenSettings)
+            Row(Modifier.offset(x = 4.dp)) {
+                HideAmountsButton()
+                MoreMenu(onOpenSettings)
+            }
         }
         Text(
             stringResource(R.string.highlights_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 8.dp, end = 12.dp),
+            modifier = Modifier.padding(end = 4.dp),
         )
     }
 }

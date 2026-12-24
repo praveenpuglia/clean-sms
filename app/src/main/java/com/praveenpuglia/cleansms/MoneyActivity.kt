@@ -1,6 +1,7 @@
 package com.praveenpuglia.cleansms
 
-import com.praveenpuglia.cleansms.ui.useSharedAxisTransitions
+import com.praveenpuglia.cleansms.ui.WithBackgroundAccessBanner
+import com.praveenpuglia.cleansms.ui.useSlideTransitions
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -19,16 +20,18 @@ class MoneyActivity : AppCompatActivity() {
         FontThemeHelper.apply(this)
         AppCompatDelegate.setDefaultNightMode(AppSettings.getThemeMode(this))
         super.onCreate(savedInstanceState)
-        useSharedAxisTransitions()
+        useSlideTransitions()
         AmountPrivacy.load(this) // before the first frame, so a hidden amount never flashes
         setContent {
             CleanSmsTheme {
-                MoneyScreen(
-                    entries = highlights.entries,
-                    loadFailed = highlights.loadFailed,
-                    onBack = { onBackPressedDispatcher.onBackPressed() },
-                    onOpenEntry = { highlights.openSource(it, ::startActivity) },
-                )
+                WithBackgroundAccessBanner {
+                    MoneyScreen(
+                        entries = highlights.entries,
+                        loadFailed = highlights.loadFailed,
+                        onBack = { onBackPressedDispatcher.onBackPressed() },
+                        onOpenEntry = { highlights.openSource(it, ::startActivity) },
+                    )
+                }
             }
         }
     }

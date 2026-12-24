@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The screen being opened slides in from the end, over the one underneath. No fades: both stay solid, so neither shows through the other. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="350"
+    android:fromXDelta="100%"
+    android:interpolator="@interpolator/emphasized"
+    android:toXDelta="0" />

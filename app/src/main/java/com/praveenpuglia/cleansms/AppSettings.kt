@@ -82,9 +82,9 @@ object AppSettings {
     fun getShowSenderLogos(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_SHOW_SENDER_LOGOS, true)
 
-    /** Highlights' privacy mode: amounts shown as ₹••••• (toggled on Highlights itself, not in Settings). */
+    /** Highlights' privacy mode: amounts shown as ₹•••••, on until the user unlocks it (toggled on Highlights itself, not in Settings). */
     fun getHideAmounts(context: Context): Boolean =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_HIDE_AMOUNTS, false)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_HIDE_AMOUNTS, true)
 
     fun setHideAmounts(context: Context, hidden: Boolean) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit { putBoolean(KEY_HIDE_AMOUNTS, hidden) }
@@ -173,13 +173,21 @@ object AppSettings {
             .edit { putInt(KEY_FONT_FAMILY, family.ordinal) }
     }
 
+    /** On until switched off, so a new feature gets seen. */
+    fun isFeatureEnabled(context: Context, feature: ExperimentalFeature): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean("experimental_${feature.key}", true)
+
+    fun setFeatureEnabled(context: Context, feature: ExperimentalFeature, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit { putBoolean("experimental_${feature.key}", enabled) }
+    }
+
     private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
 
     fun isOnboardingCompleted(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_ONBOARDING_COMPLETED, false)
 
-    fun setOnboardingCompleted(context: Context) {
+    fun setOnboardingCompleted(context: Context, completed: Boolean = true) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit { putBoolean(KEY_ONBOARDING_COMPLETED, true) }
+            .edit { putBoolean(KEY_ONBOARDING_COMPLETED, completed) }
     }
 }
