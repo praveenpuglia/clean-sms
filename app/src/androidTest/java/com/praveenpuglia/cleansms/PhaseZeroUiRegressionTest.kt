@@ -38,6 +38,8 @@ import com.praveenpuglia.cleansms.ui.onboarding.OnboardingTestTags
 import com.praveenpuglia.cleansms.ui.newmessage.NewMessageTestTags
 import com.praveenpuglia.cleansms.ui.thread.ThreadDetailTestTags
 import com.praveenpuglia.cleansms.ui.stats.StatsTestTags
+import androidx.lifecycle.Lifecycle
+import com.praveenpuglia.cleansms.ui.BACKGROUND_BANNER_TAG
 import org.junit.After
 import org.junit.Rule
 import org.junit.Assert.assertEquals
@@ -65,38 +67,47 @@ class PhaseZeroUiRegressionTest {
     }
 
     @Test
-    fun onboardingRequiresBothSetupStepsToContinue() {
+    fun onboardingContinuesWithoutBackgroundAccessAndABannerAsksForItOnEveryScreen() {
         ensureSetUpAsDefault()
         shell("dumpsys deviceidle whitelist -$packageName")
         prefs.edit().putBoolean("onboarding_completed", false).commit()
 
         ActivityScenario.launch(MainActivity::class.java).use {
             composeRule.onNodeWithText("Welcome to Clean SMS").assertIsDisplayed()
-            composeRule.onNodeWithTag(OnboardingTestTags.SET_DEFAULT).assertIsNotEnabled()
-            composeRule.onNodeWithTag(OnboardingTestTags.CONTINUE).assertIsNotEnabled()
             composeRule.onNodeWithContentDescription("Clean SMS logo").assertIsDisplayed()
+            composeRule.onNodeWithTag(OnboardingTestTags.SET_DEFAULT).assertIsNotEnabled()
+            composeRule.onNodeWithTag(BACKGROUND_BANNER_TAG).assertDoesNotExist()
+            composeRule.onNodeWithTag(OnboardingTestTags.CONTINUE).assertIsEnabled().performClick()
+            composeRule.onNodeWithTag(MainInboxTestTags.HEADER).assertIsDisplayed()
+            composeRule.onNodeWithTag(BACKGROUND_BANNER_TAG).assertIsDisplayed()
         }
-
-        shell("dumpsys deviceidle whitelist +$packageName")
-        try {
-            ActivityScenario.launch(MainActivity::class.java).use {
-                composeRule.onNodeWithTag(OnboardingTestTags.CONTINUE).assertIsEnabled()
-            }
-        } finally {
-            shell("dumpsys deviceidle whitelist -$packageName")
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            composeRule.onNodeWithTag(BACKGROUND_BANNER_TAG).assertIsDisplayed()
+            // Granted elsewhere (Android's prompt or settings): gone on return
+            scenario.moveToState(Lifecycle.State.STARTED)
+            shell("dumpsys deviceidle whitelist +$packageName")
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            composeRule.onNodeWithTag(BACKGROUND_BANNER_TAG).assertDoesNotExist()
         }
     }
 
     @Test
-    fun aRestoredOnboardingFlagDoesNotSkipTheBackgroundStep() {
-        // After a reinstall, Auto Backup brings the flag back but not the battery exemption.
+    fun highlightsCanBeSwitchedOffInSettings() {
         ensureSetUpAsDefault()
-        shell("dumpsys deviceidle whitelist -$packageName")
         prefs.edit().putBoolean("onboarding_completed", true).commit()
-
-        ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.onNodeWithText("Welcome to Clean SMS").assertIsDisplayed()
-            composeRule.onNodeWithTag(OnboardingTestTags.CONTINUE).assertIsNotEnabled()
+        val tag = SettingsTestTags.feature(ExperimentalFeature.HIGHLIGHTS)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { composeRule.onNodeWithText("Highlights").assertIsDisplayed() }
+            ActivityScenario.launch(SettingsActivity::class.java).use {
+                composeRule.onNodeWithTag(tag).performScrollTo().assertIsOn().performClick()
+                composeRule.onNodeWithTag(tag).assertIsOff()
+            }
+            ActivityScenario.launch(MainActivity::class.java).use {
+                composeRule.onNodeWithTag(MainInboxTestTags.HEADER).assertIsDisplayed()
+                composeRule.onNodeWithText("Highlights").assertDoesNotExist()
+            }
+        } finally {
+            AppSettings.setFeatureEnabled(context, ExperimentalFeature.HIGHLIGHTS, true)
         }
     }
 

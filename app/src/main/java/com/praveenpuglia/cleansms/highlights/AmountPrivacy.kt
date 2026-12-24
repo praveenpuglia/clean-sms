@@ -37,7 +37,7 @@ object AmountPrivacy {
         if (!hidden) return set(context, true)
         if (context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure != true) return set(context, false)
         BiometricPrompt.Builder(context)
-            .setTitle(context.getString(R.string.highlights_show_amounts))
+            .setTitle(context.getString(R.string.highlights_unlock))
             .setAllowedAuthenticators(Authenticators.BIOMETRIC_WEAK or Authenticators.DEVICE_CREDENTIAL)
             .build()
             .authenticate(CancellationSignal(), context.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {

@@ -50,6 +50,8 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
     var otpMessages by mutableStateOf<List<OtpMessageItem>>(emptyList()); private set
     var allTabItems by mutableStateOf<List<SearchResultItem>>(emptyList()); private set
     var starredItems by mutableStateOf<List<SearchResultItem>>(emptyList()); private set
+    /** The first load has finished, so empty lists really mean no messages. */
+    var loaded by mutableStateOf(false); private set
     var unreadOnly by mutableStateOf(false); private set
     var selectionMode by mutableStateOf(false); private set
     var selectedThreadIds by mutableStateOf<Set<Long>>(emptySet()); private set
@@ -420,20 +422,11 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
 
         exitSelectionMode() // see markSelectionAsRead
         viewModelScope.launch {
-            val deletedCount = withContext(Dispatchers.IO) {
-                val uris = threadIds.map { ContentUris.withAppendedId(Telephony.Threads.CONTENT_URI, it) } +
-                    filteredMessageIds.map { ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, it) }
-                uris.sumOf { uri ->
-                    try {
-                        resolver.delete(uri, null, null).coerceAtLeast(0)
-                    } catch (e: RuntimeException) {
-                        // One failed row must not abort the rest of a bulk delete.
-                        Log.w(TAG, "Failed to delete selection item: ${e.javaClass.simpleName}")
-                        0
-                    }
-                }.also { MarkReadReceiver.dismissSettledNotifications(app) }
+            val deleted = withContext(Dispatchers.IO) {
+                (Trash.moveConversations(app, threadIds) + Trash.moveMessages(app, filteredMessageIds))
+                    .also { MarkReadReceiver.dismissSettledNotifications(app) }
             }
-            val message = if (deletedCount > 0) R.string.toast_messages_deleted else R.string.toast_messages_delete_failed
+            val message = if (deleted.isNotEmpty()) R.string.toast_messages_deleted else R.string.toast_messages_delete_failed
             Toast.makeText(app, app.getString(message), Toast.LENGTH_SHORT).show()
             reload()
         }
@@ -548,6 +541,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
             do {
                 inboxReloadPending = false
                 val (threads, otp, starred) = withContext(Dispatchers.IO) {
+                    Trash.purge(app)
                     val enrichedThreads = loadSmsThreads().map { t ->
                         val hit = ContactDirectory.resolve(app, t.nameOrAddress)?.takeIf(ContactInfo::hasAny)
                         // No contact: a bundled brand logo (verified DLT owner) fills the avatar.
@@ -564,6 +558,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
                 allThreads = threads
                 otpMessages = otp
                 starredItems = starred
+                loaded = true
                 updatePagerContent()
             } while (inboxReloadPending)
         }

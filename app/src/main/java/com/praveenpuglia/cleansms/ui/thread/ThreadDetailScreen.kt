@@ -2,6 +2,31 @@ package com.praveenpuglia.cleansms.ui.thread
 
 import android.text.style.URLSpan
 import androidx.annotation.DrawableRes
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.onLongClick
+import com.praveenpuglia.cleansms.ui.SelectableRowSurface
+import com.praveenpuglia.cleansms.ui.SelectionCheck
+import com.praveenpuglia.cleansms.ui.SelectionHeader
+import com.praveenpuglia.cleansms.ui.SelectionToolbar
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -15,6 +40,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.imePadding
@@ -31,7 +57,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,6 +64,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.praveenpuglia.cleansms.TraiReport
+import com.praveenpuglia.cleansms.Trash
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,6 +72,7 @@ import androidx.compose.foundation.indication
 import androidx.compose.material3.ripple
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.LocalTextStyle
@@ -63,6 +90,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -119,8 +147,13 @@ object ThreadDetailTestTags {
     const val COPY = "thread_copy"
     const val DELETE_DIALOG = "thread_delete_dialog"
     const val DELETE_CONFIRM = "thread_delete_confirm"
+    const val SELECTION_STAR = "thread_selection_star"
+    const val SELECTION_COPY = "thread_selection_copy"
+    const val SELECTION_DELETE = "thread_selection_delete"
+    const val HEADER = "thread_header"
     fun messageMenu(id: Long) = "thread_message_menu_$id"
     fun starred(id: Long) = "thread_starred_$id"
+    fun check(id: Long) = "thread_check_$id"
     fun message(id: Long) = "thread_message_$id"
 }
 
@@ -146,11 +179,11 @@ fun ThreadDetailScreen(
     onSimToggle: () -> Unit,
     onSend: () -> Unit,
     onHighlightFinished: () -> Unit,
-    onToggleStar: (Message) -> Unit,
+    onToggleStar: (List<Message>) -> Unit,
     onReportSpam: (Message) -> Unit,
-    onDelete: (Message) -> Unit,
+    onDelete: (List<Message>) -> Unit,
     onForward: (Message) -> Unit,
-    onCopy: (Message) -> Unit,
+    onCopy: (List<Message>) -> Unit,
 ) {
     val listItems = remember(messages) { createMessageListItems(messages) }
     // TRAI takes complaints for 7 days, from the number that got the message (see TraiReport)
@@ -168,17 +201,30 @@ fun ThreadDetailScreen(
             onDismiss = { pendingReport = null },
         )
     }
-    var pendingDelete by remember { mutableStateOf<Message?>(null) }
-    pendingDelete?.let { message ->
+    var selectedIds by rememberSaveable { mutableStateOf(emptySet<Long>()) }
+    // From the messages that still exist, so one deleted elsewhere leaves the selection by itself
+    val selected = remember(messages, selectedIds) { messages.filter { it.id in selectedIds } }
+    val selecting = selected.isNotEmpty()
+    BackHandler(enabled = selecting) { selectedIds = emptySet() }
+
+    var pendingDelete by remember { mutableStateOf<List<Message>?>(null) }
+    pendingDelete?.let { toDelete ->
         AlertDialog(
             modifier = Modifier.testTag(ThreadDetailTestTags.DELETE_DIALOG),
             onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.thread_delete_title)) },
+            title = {
+                Text(
+                    if (toDelete.size == 1) stringResource(R.string.thread_delete_title)
+                    else pluralStringResource(R.plurals.thread_delete_title_multiple, toDelete.size, toDelete.size),
+                )
+            },
+            text = { Text(stringResource(R.string.trash_delete_note, Trash.KEEP_DAYS)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         pendingDelete = null
-                        onDelete(message)
+                        selectedIds = emptySet()
+                        onDelete(toDelete)
                     },
                     modifier = Modifier.testTag(ThreadDetailTestTags.DELETE_CONFIRM),
                 ) { Text(stringResource(R.string.dialog_delete_positive)) }
@@ -188,8 +234,11 @@ fun ThreadDetailScreen(
     }
     val listState = rememberLazyListState()
 
+    var positioned by remember { mutableStateOf(false) }
     LaunchedEffect(scrollRequest) {
-        if (listItems.isEmpty()) return@LaunchedEffect
+        // A message arriving mid-selection must not move the list under the finger
+        if (listItems.isEmpty() || (positioned && selecting)) return@LaunchedEffect
+        positioned = true
         val targetIndex = highlightedMessageId?.let { id ->
             listItems.indexOfFirst { it is MessageListItem.MessageItem && it.message.id == id }
                 .takeIf { it >= 0 }
@@ -210,6 +259,14 @@ fun ThreadDetailScreen(
         }
     }
 
+    // The toolbar takes the composer's place. Without one it floats over the messages, which stay put; a list
+    // that scrolls gets room at its end to bring the last ones out from behind it. (One too short to scroll
+    // sits at the bottom, where that room would push it up.)
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(selecting) { if (selecting) focusManager.clearFocus() }
+    val scrolls by remember { derivedStateOf { listState.canScrollForward || listState.canScrollBackward } }
+    var composerHeight by remember { mutableStateOf(0.dp) }
+
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             ThreadHeader(
@@ -220,6 +277,8 @@ fun ThreadDetailScreen(
                 onBack = onBack,
                 onAvatarClick = onAvatarClick,
                 onCall = onCall,
+                selectionCount = selected.size,
+                onExitSelection = { selectedIds = emptySet() },
             )
             LazyColumn(
                 state = listState,
@@ -231,7 +290,7 @@ fun ThreadDetailScreen(
                     start = 8.dp,
                     top = 4.dp,
                     end = 8.dp,
-                    bottom = 8.dp,
+                    bottom = if (selecting && !showComposer && scrolls) 8.dp + SELECTION_TOOLBAR_SPACE else 8.dp,
                 ),
                 verticalArrangement = Arrangement.Bottom,
             ) {
@@ -249,25 +308,86 @@ fun ThreadDetailScreen(
                                 starred = item.message.id in starredIds,
                                 now = now,
                                 firstLineMiddle = firstLineMiddle,
-                                onToggleStar = { onToggleStar(item.message) },
+                                selecting = selecting,
+                                selected = item.message.id in selectedIds,
+                                onSelect = { selectedIds = selectedIds + item.message.id },
+                                onToggleSelected = {
+                                    selectedIds = if (item.message.id in selectedIds) selectedIds - item.message.id else selectedIds + item.message.id
+                                },
+                                onToggleStar = { onToggleStar(listOf(item.message)) },
                                 onReport = { pendingReport = item.message },
-                                onDelete = { pendingDelete = item.message },
+                                onDelete = { pendingDelete = listOf(item.message) },
                                 onForward = { onForward(item.message) },
-                                onCopy = { onCopy(item.message) },
+                                onCopy = { onCopy(listOf(item.message)) },
                             )
                         }
                     }
                 }
             }
             if (showComposer) {
-                MessageComposer(
-                    message = messageText,
-                    selectedSimNumber = selectedSimNumber,
-                    showSimSelector = showSimSelector,
-                    onMessageChange = onMessageChange,
-                    onSimToggle = onSimToggle,
-                    onSend = onSend,
-                )
+                // Holds the composer's height while selecting, so the messages above stay put
+                Box(Modifier.fillMaxWidth().heightIn(min = if (selecting) composerHeight else 0.dp)) {
+                    this@Column.AnimatedVisibility(
+                        visible = !selecting,
+                        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    ) {
+                        Box(Modifier.onSizeChanged { composerHeight = with(density) { it.height.toDp() } }) {
+                            MessageComposer(
+                                message = messageText,
+                                selectedSimNumber = selectedSimNumber,
+                                showSimSelector = showSimSelector,
+                                onMessageChange = onMessageChange,
+                                onSimToggle = onSimToggle,
+                                onSend = onSend,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Box(Modifier.fillMaxSize().systemBarsPadding().padding(bottom = if (showComposer) 4.dp else 16.dp)) {
+            val allStarred = selecting && selected.all { it.id in starredIds }
+            SelectionToolbar(
+                visible = selecting,
+                allSelected = selected.size == messages.size,
+                onSelectAll = { selectedIds = if (selected.size == messages.size) emptySet() else messages.mapTo(HashSet()) { it.id } },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                IconButton(
+                    onClick = {
+                        onToggleStar(selected)
+                        selectedIds = emptySet()
+                    },
+                    enabled = selecting,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.testTag(ThreadDetailTestTags.SELECTION_STAR),
+                ) {
+                    Icon(
+                        painterResource(if (allStarred) R.drawable.ic_star else R.drawable.ic_star_outline),
+                        contentDescription = stringResource(if (allStarred) R.string.thread_unstar else R.string.thread_star),
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        onCopy(selected)
+                        selectedIds = emptySet()
+                    },
+                    enabled = selecting,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.testTag(ThreadDetailTestTags.SELECTION_COPY),
+                ) {
+                    Icon(painterResource(R.drawable.ic_copy), contentDescription = stringResource(R.string.thread_copy))
+                }
+                IconButton(
+                    onClick = { pendingDelete = selected },
+                    enabled = selecting,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.testTag(ThreadDetailTestTags.SELECTION_DELETE),
+                ) {
+                    Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.thread_delete))
+                }
             }
         }
     }
@@ -282,61 +402,112 @@ private fun ThreadHeader(
     onBack: () -> Unit,
     onAvatarClick: () -> Unit,
     onCall: () -> Unit,
+    selectionCount: Int,
+    onExitSelection: () -> Unit,
 ) {
     val label = contactName ?: contactAddress ?: stringResource(R.string.thread_unknown_contact)
     val context = LocalContext.current
     val (avatarBackground, avatarForeground) = remember(label) { AvatarColorResolver.resolve(context, label) }
-    Surface {
+    // Never shrinks: with large text the name and number stand taller than "1 selected", and swapping
+    // them must not move the messages below
+    var tallest by remember { mutableIntStateOf(0) }
+    Surface(Modifier.testTag(ThreadDetailTestTags.HEADER)) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                    .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                    .heightIn(min = with(LocalDensity.current) { tallest.toDp() })
+                    .onSizeChanged { tallest = maxOf(tallest, it.height) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(ThreadDetailTestTags.BACK)) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.settings_back))
-                }
-                val avatarDescription = stringResource(R.string.thread_contact_avatar)
-                ContactAvatar(
-                    label = label,
-                    photoUri = contactPhotoUri,
-                    size = 48.dp,
-                    background = Color(avatarBackground),
-                    foreground = Color(avatarForeground),
-                    modifier = Modifier
-                        .clickable(onClick = onAvatarClick)
-                        .semantics { contentDescription = avatarDescription },
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp),
+                SelectionHeader(
+                    selectionCount = selectionCount,
+                    onExitSelection = onExitSelection,
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(ThreadDetailTestTags.BACK)) {
+                                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.settings_back))
+                            }
+                            val avatarDescription = stringResource(R.string.thread_contact_avatar)
+                            ContactAvatar(
+                                label = label,
+                                photoUri = contactPhotoUri,
+                                size = 48.dp,
+                                background = Color(avatarBackground),
+                                foreground = Color(avatarForeground),
+                                modifier = Modifier
+                                    .clickable(onClick = onAvatarClick)
+                                    .semantics { contentDescription = avatarDescription },
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 12.dp),
+                            ) {
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.titleLargeEmphasized,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.testTag(ThreadDetailTestTags.CONTACT_NAME),
+                                )
+                                if (contactName != null && contactAddress != null) {
+                                    Text(
+                                        contactAddress,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    },
                 ) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag(ThreadDetailTestTags.CONTACT_NAME),
-                    )
-                    if (contactName != null && contactAddress != null) {
-                        Text(
-                            contactAddress,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (showCall) {
-                    IconButton(onClick = onCall, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(R.drawable.ic_call), contentDescription = stringResource(R.string.thread_call))
+                    if (showCall) {
+                        IconButton(onClick = onCall, shapes = IconButtonDefaults.shapes()) {
+                            Icon(painterResource(R.drawable.ic_call), contentDescription = stringResource(R.string.thread_call))
+                        }
                     }
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+}
+
+/** The conversation's bubbles only to look at: no menus, no selection, and links that don't open. Starts at the newest. */
+@Composable
+internal fun MessagePreview(messages: List<Message>, starredIds: Set<Long>, modifier: Modifier = Modifier) {
+    val now = remember { System.currentTimeMillis() }
+    val listItems = remember(messages) { createMessageListItems(messages, now) }
+    val firstLineMiddle = rememberFirstLineMiddle()
+    LazyColumn(modifier, state = rememberLazyListState(initialFirstVisibleItemIndex = listItems.lastIndex.coerceAtLeast(0))) {
+        listItems.forEach { item ->
+            when (item) {
+                is MessageListItem.DayIndicator -> item(key = "day:${item.timestamp}") { DayIndicator(item.label) }
+                is MessageListItem.MessageItem -> item(key = item.message.id) {
+                    MessageBubble(
+                        message = item.message,
+                        highlighted = false,
+                        onHighlightFinished = {},
+                        starred = item.message.id in starredIds,
+                        now = now,
+                        firstLineMiddle = firstLineMiddle,
+                        selecting = false,
+                        selected = false,
+                        onSelect = {},
+                        onToggleSelected = {},
+                        onToggleStar = {},
+                        onReport = {},
+                        onDelete = {},
+                        onForward = {},
+                        onCopy = {},
+                        readOnly = true,
+                    )
+                }
+            }
         }
     }
 }
@@ -349,17 +520,30 @@ private fun MessageBubble(
     starred: Boolean,
     now: Long,
     firstLineMiddle: Dp,
+    selecting: Boolean,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onToggleSelected: () -> Unit,
     onToggleStar: () -> Unit,
     onReport: () -> Unit,
     onDelete: () -> Unit,
     onForward: () -> Unit,
     onCopy: () -> Unit,
     modifier: Modifier = Modifier,
+    readOnly: Boolean = false,
 ) {
     val incoming = message.type == TelephonyMessageType.INCOMING
     val spam = incoming && SpamDetector.isSpam(message.body)
-    val baseColor = if (incoming) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer
-    val contentColor = if (incoming) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimaryContainer
+    val colors = MaterialTheme.colorScheme
+    val colorSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
+    // Both bubble colours sit at the same tone as the selected row behind them, so a selected bubble turns to surface
+    val baseColor by animateColorAsState(
+        when { selected -> colors.surface; incoming -> colors.surfaceVariant; else -> colors.primaryContainer }, colorSpec, label = "bubble",
+    )
+    val contentColor by animateColorAsState(
+        when { selected -> colors.onSurface; incoming -> colors.onSurfaceVariant; else -> colors.onPrimaryContainer }, colorSpec, label = "bubbleContent",
+    )
+    val selection by animateFloatAsState(if (selected) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "messageSelection")
     val highlight = remember(message.id) { Animatable(0f) }
     val pulse = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     LaunchedEffect(highlighted) {
@@ -394,112 +578,136 @@ private fun MessageBubble(
             modifier = modifier,
         )
     }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = if (incoming) 7.dp else 2.dp)
-            .testTag(ThreadDetailTestTags.message(message.id)),
-        horizontalArrangement = if (incoming) Arrangement.Start else Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .padding(
-                    start = if (incoming) 0.dp else 60.dp,
-                    end = if (incoming) 60.dp else 0.dp,
-                )
-                .padding(top = if (spam) 12.dp else 0.dp),
-        ) {
-            Surface(
-                color = lerp(baseColor, MaterialTheme.colorScheme.primary, highlight.value * 0.32f),
-                // Large rounded bubbles with one tucked corner pointing at who sent it
-                shape = MaterialTheme.shapes.large.let { bubble ->
-                    val tucked = MaterialTheme.shapes.extraSmall.bottomStart
-                    if (incoming) bubble.copy(bottomStart = tucked) else bubble.copy(bottomEnd = tucked)
-                },
+    // The highlight runs 4dp outside the bubble all round, so each corner is the bubble's own plus 4dp:
+    // 16 -> 20 (largeIncreased), and 4 -> 8 (small) at the tucked one. The space outside keeps neighbours apart.
+    val highlightShape = MaterialTheme.shapes.largeIncreased.let { outer ->
+        val tucked = MaterialTheme.shapes.small.bottomStart
+        if (incoming) outer.copy(bottomStart = tucked) else outer.copy(bottomEnd = tucked)
+    }
+    Box(modifier.padding(vertical = if (incoming) 3.dp else 1.dp)) {
+        SelectableRowSurface(selected, shape = highlightShape) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (readOnly) Modifier else Modifier.onLongPress(onSelect))
+                    .then(if (selecting) Modifier.toggleable(selected, role = Role.Checkbox) { onToggleSelected() } else Modifier)
+                    .padding(4.dp)
+                    .testTag(ThreadDetailTestTags.message(message.id)),
+                horizontalArrangement = if (incoming) Arrangement.Start else Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box {
-                    val topPadding = if (spam) 16.dp else 12.dp
-                    Column(Modifier.padding(start = 12.dp, top = topPadding, end = 12.dp, bottom = 12.dp)) {
-                        // Only the text makes room for the menu's dots; the time row keeps the bubble's edge
-                        MessageBody(message.body, contentColor, Modifier.padding(end = 20.dp))
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.End)
-                                .padding(top = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (starred) {
-                                Icon(
-                                    painterResource(R.drawable.ic_star),
-                                    contentDescription = stringResource(R.string.thread_starred),
-                                    tint = contentColor,
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(
+                            start = if (incoming) 0.dp else 60.dp,
+                            end = if (incoming) 60.dp else 0.dp,
+                        )
+                        .padding(top = if (spam) 12.dp else 0.dp),
+                ) {
+                    Surface(
+                        color = lerp(baseColor, MaterialTheme.colorScheme.primary, highlight.value * 0.32f),
+                        // Large rounded bubbles with one tucked corner pointing at who sent it
+                        shape = MaterialTheme.shapes.large.let { bubble ->
+                            val tucked = MaterialTheme.shapes.extraSmall.bottomStart
+                            if (incoming) bubble.copy(bottomStart = tucked) else bubble.copy(bottomEnd = tucked)
+                        },
+                    ) {
+                        Box {
+                            val topPadding = if (spam) 16.dp else 12.dp
+                            Column(Modifier.padding(start = 12.dp, top = topPadding, end = 12.dp, bottom = 12.dp)) {
+                                // Only the text makes room for the menu's dots; the time row keeps the bubble's edge
+                                MessageBody(message.body, contentColor, onSelect.takeUnless { selecting || readOnly }, Modifier.padding(end = if (readOnly) 0.dp else 20.dp))
+                                Row(
                                     modifier = Modifier
-                                        .padding(end = 4.dp)
-                                        .size(METADATA_ICON_SIZE)
-                                        .testTag(ThreadDetailTestTags.starred(message.id)),
-                                )
+                                        .align(Alignment.End)
+                                        .padding(top = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (starred) {
+                                        Icon(
+                                            painterResource(R.drawable.ic_star),
+                                            contentDescription = stringResource(R.string.thread_starred),
+                                            tint = contentColor,
+                                            modifier = Modifier
+                                                .padding(end = 4.dp)
+                                                .size(METADATA_ICON_SIZE)
+                                                .testTag(ThreadDetailTestTags.starred(message.id)),
+                                        )
+                                    }
+                                    // Status before the time, so the SIM (or the time) always ends the row under the menu.
+                                    // Outbox/queued messages show no mark until the radio reports back.
+                                    val sent = message.type == TelephonyMessageType.SENT
+                                    val failedText = when {
+                                        message.type == TelephonyMessageType.FAILED -> R.string.thread_failed_status
+                                        sent && message.status == STATUS_FAILED -> R.string.thread_not_delivered_status
+                                        else -> null
+                                    }
+                                    if (failedText != null) {
+                                        Icon(
+                                            painterResource(R.drawable.ic_warning),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(WARNING_ICON_SIZE),
+                                        )
+                                        Text(
+                                            stringResource(failedText),
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.padding(start = 2.dp, end = 4.dp),
+                                        )
+                                    } else if (sent) {
+                                        val delivered = message.status == STATUS_COMPLETE
+                                        Icon(
+                                            painterResource(if (delivered) R.drawable.ic_done_all else R.drawable.ic_check),
+                                            contentDescription = stringResource(if (delivered) R.string.thread_delivered_status else R.string.thread_sent_status),
+                                            tint = contentColor,
+                                            modifier = Modifier
+                                                .padding(end = 4.dp)
+                                                .size(METADATA_ICON_SIZE),
+                                        )
+                                    }
+                                    Text(formatMessageTime(message.date), color = contentColor, style = MaterialTheme.typography.labelSmall)
+                                    message.simSlot?.let {
+                                        Spacer(Modifier.width(4.dp))
+                                        SimIndicator(it, color = contentColor)
+                                    }
+                                }
                             }
-                            // Status before the time, so the SIM (or the time) always ends the row under the menu.
-                            // Outbox/queued messages show no mark until the radio reports back.
-                            val sent = message.type == TelephonyMessageType.SENT
-                            val failedText = when {
-                                message.type == TelephonyMessageType.FAILED -> R.string.thread_failed_status
-                                sent && message.status == STATUS_FAILED -> R.string.thread_not_delivered_status
-                                else -> null
-                            }
-                            if (failedText != null) {
-                                Icon(
-                                    painterResource(R.drawable.ic_warning),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(WARNING_ICON_SIZE),
-                                )
-                                Text(
-                                    stringResource(failedText),
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(start = 2.dp, end = 4.dp),
-                                )
-                            } else if (sent) {
-                                val delivered = message.status == STATUS_COMPLETE
-                                Icon(
-                                    painterResource(if (delivered) R.drawable.ic_done_all else R.drawable.ic_check),
-                                    contentDescription = stringResource(if (delivered) R.string.thread_delivered_status else R.string.thread_sent_status),
-                                    tint = contentColor,
-                                    modifier = Modifier
-                                        .padding(end = 4.dp)
-                                        .size(METADATA_ICON_SIZE),
-                                )
-                            }
-                            Text(formatMessageTime(message.date), color = contentColor, style = MaterialTheme.typography.labelSmall)
-                            message.simSlot?.let {
-                                Spacer(Modifier.width(4.dp))
-                                SimIndicator(it, color = contentColor)
-                            }
+                            // The 48dp touch target sits inside the bubble's top-right corner (clipped to it). Within
+                            // it, the visible dots line up with the visible end of the time row below and sit level
+                            // with the first line of text. Insets measured from the artwork: the dots end 7.5dp inside
+                            // their 18dp icon, the SIM card outline 4.5dp inside its 18dp glyph; text ends flush.
+                            val rowEndInset = if (message.simSlot != null) SimIndicatorEndInset else 0.dp
+                            if (!selecting && !readOnly) menu(
+                                Modifier.align(Alignment.TopEnd),
+                                topPadding + firstLineMiddle - MENU_ICON_SIZE / 2,
+                                12.dp + rowEndInset - MENU_DOTS_END_INSET,
+                            )
                         }
                     }
-                    // The 48dp touch target sits inside the bubble's top-right corner (clipped to it). Within
-                    // it, the visible dots line up with the visible end of the time row below and sit level
-                    // with the first line of text. Insets measured from the artwork: the dots end 7.5dp inside
-                    // their 18dp icon, the SIM card outline 4.5dp inside its 18dp glyph; text ends flush.
-                    val rowEndInset = if (message.simSlot != null) SimIndicatorEndInset else 0.dp
-                    menu(
-                        Modifier.align(Alignment.TopEnd),
-                        topPadding + firstLineMiddle - MENU_ICON_SIZE / 2,
-                        12.dp + rowEndInset - MENU_DOTS_END_INSET,
-                    )
+                    if (spam) {
+                        SpamBadge(
+                            Modifier
+                                .align(Alignment.TopStart)
+                                .offset { IntOffset(x = (SPAM_BADGE_SHIFT * selection).roundToPx(), y = 0) } // out of the check's way
+                            .graphicsLayer { translationY = -size.height / 2f },
+                        )
+                    }
                 }
             }
-            if (spam) {
-                SpamBadge(
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .graphicsLayer { translationY = -size.height / 2f },
-                )
-            }
         }
+        // On the corner at the screen's edge, where every bubble starts, so the checks line up whatever the
+        // bubbles' widths. Outside the highlight, which would clip it.
+        SelectionCheck(
+            selection,
+            Modifier
+                .align(if (incoming) Alignment.TopStart else Alignment.TopEnd)
+                .offset(x = if (incoming) (-6).dp else 6.dp, y = (-6).dp)
+                .size(22.dp)
+                .testTag(ThreadDetailTestTags.check(message.id)),
+            iconSize = 14.dp,
+        )
     }
 }
 
@@ -664,27 +872,53 @@ private fun rememberFirstLineMiddle(): Dp {
     }
 }
 
+/** [onSelect] is null while selecting: links then only look like links, so a tap on one selects its message. */
 @Composable
-private fun MessageBody(body: String, color: Color, modifier: Modifier = Modifier) {
+private fun MessageBody(body: String, color: Color, onSelect: (() -> Unit)?, modifier: Modifier = Modifier) {
     val linkColor = MaterialTheme.colorScheme.primary
-    val text = remember(body, linkColor) {
+    val linksOpen = onSelect != null
+    val text = remember(body, linkColor, linksOpen) {
         val linked = LinkifyUtil.linkify(body)
+        val style = androidx.compose.ui.text.SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)
         buildAnnotatedString {
             append(body)
             linked.getSpans(0, linked.length, URLSpan::class.java).forEach { span ->
-                addLink(
-                    LinkAnnotation.Url(
-                        span.url,
-                        TextLinkStyles(style = androidx.compose.ui.text.SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
-                    ),
-                    linked.getSpanStart(span),
-                    linked.getSpanEnd(span),
-                )
+                val start = linked.getSpanStart(span)
+                val end = linked.getSpanEnd(span)
+                if (linksOpen) addLink(LinkAnnotation.Url(span.url, TextLinkStyles(style = style)), start, end) else addStyle(style, start, end)
             }
         }
     }
-    SelectionContainer {
-        Text(text, color = color, fontSize = MESSAGE_FONT_SIZE, lineHeight = MESSAGE_LINE_HEIGHT, modifier = modifier)
+    val selectLabel = stringResource(R.string.thread_select)
+    Text(
+        text,
+        color = color,
+        fontSize = MESSAGE_FONT_SIZE,
+        lineHeight = MESSAGE_LINE_HEIGHT,
+        // The touch gesture is on the whole row (onLongPress); this is its screen reader action
+        modifier = modifier.semantics { onSelect?.let { onLongClick(selectLabel) { it(); true } } },
+    )
+}
+
+/**
+ * Tap and hold anywhere on the row, links and the menu button included. They'd swallow the press from a plain
+ * combinedClickable, and a held link would open on release; here the rest of the gesture is taken from them.
+ */
+@Composable
+private fun Modifier.onLongPress(action: () -> Unit): Modifier {
+    val currentAction by rememberUpdatedState(action)
+    val haptics = LocalHapticFeedback.current
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (awaitLongPressOrCancellation(down.id) == null) return@awaitEachGesture
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            currentAction()
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                event.changes.forEach { it.consume() }
+            } while (event.changes.any { it.pressed })
+        }
     }
 }
 
@@ -798,6 +1032,8 @@ private const val STATUS_FAILED = 64
 private val MESSAGE_FONT_SIZE = 15.sp
 private val MESSAGE_LINE_HEIGHT = 17.sp
 private val MENU_ICON_SIZE = 18.dp
+private val SPAM_BADGE_SHIFT = 16.dp
+private val SELECTION_TOOLBAR_SPACE = 80.dp // the 64dp toolbar and its 16dp margin
 private val METADATA_ICON_SIZE = 16.dp // M3 inline metadata icons (star, delivery state)
 // The warning triangle fills its whole artboard, so it reads bigger than the star or ticks at the same size
 private val WARNING_ICON_SIZE = 13.dp

@@ -1,10 +1,10 @@
 package com.praveenpuglia.cleansms
 
-import com.praveenpuglia.cleansms.ui.useSharedAxisTransitions
+import com.praveenpuglia.cleansms.ui.WithBackgroundAccessBanner
+import com.praveenpuglia.cleansms.ui.useSlideTransitions
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,7 +15,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
 import android.provider.Telephony
-import android.util.Log
 import android.telephony.SubscriptionInfo
 import android.widget.Toast
 import androidx.activity.compose.setContent
@@ -72,7 +71,7 @@ class ThreadDetailActivity : AppCompatActivity() {
         FontThemeHelper.apply(this)
         AppCompatDelegate.setDefaultNightMode(AppSettings.getThemeMode(this))
         super.onCreate(savedInstanceState)
-        useSharedAxisTransitions()
+        useSlideTransitions()
 
         threadId = intent.getLongExtra(EXTRA_THREAD_ID, -1L)
         if (threadId == -1L) {
@@ -94,42 +93,44 @@ class ThreadDetailActivity : AppCompatActivity() {
         starredIds = StarredMessages.ids(this)
         setContent {
             CleanSmsTheme {
-                ThreadDetailScreen(
-                    contactName = contactName,
-                    contactAddress = contactAddress,
-                    contactPhotoUri = contactPhotoUri,
-                    category = messageCategory,
-                    messages = messages,
-                    messageText = messageText,
-                    showComposer = shouldShowComposer(),
-                    selectedSimNumber = availableSims.getOrNull(selectedSimIndex)?.simSlotIndex?.plus(1),
-                    showSimSelector = availableSims.size > 1,
-                    highlightedMessageId = highlightedMessageId,
-                    scrollRequest = scrollRequest,
-                    starredIds = starredIds,
-                    onBack = ::finish,
-                    onAvatarClick = ::openContactFromHeader,
-                    onCall = ::openDialer,
-                    onMessageChange = { messageText = it },
-                    onSimToggle = {
-                        selectedSimIndex = (selectedSimIndex + 1) % availableSims.size
-                        availableSims.getOrNull(selectedSimIndex)?.let { SimSlots.announceSwitch(this, it) }
-                    },
-                    onSend = {
-                        val address = contactAddress
-                        val body = messageText.trim()
-                        if (address != null && body.isNotEmpty()) sendMessage(address, body)
-                    },
-                    onHighlightFinished = {
-                        highlightInProgress = false
-                        highlightedMessageId = null
-                    },
-                    onToggleStar = { starredIds = StarredMessages.toggle(this, it.id) },
-                    onReportSpam = ::reportSpam,
-                    onDelete = ::deleteMessage,
-                    onForward = { startActivity(NewMessageActivity.forwardIntent(this, it.body)) },
-                    onCopy = ::copyMessage,
-                )
+                WithBackgroundAccessBanner {
+                    ThreadDetailScreen(
+                        contactName = contactName,
+                        contactAddress = contactAddress,
+                        contactPhotoUri = contactPhotoUri,
+                        category = messageCategory,
+                        messages = messages,
+                        messageText = messageText,
+                        showComposer = shouldShowComposer(),
+                        selectedSimNumber = availableSims.getOrNull(selectedSimIndex)?.simSlotIndex?.plus(1),
+                        showSimSelector = availableSims.size > 1,
+                        highlightedMessageId = highlightedMessageId,
+                        scrollRequest = scrollRequest,
+                        starredIds = starredIds,
+                        onBack = ::finish,
+                        onAvatarClick = ::openContactFromHeader,
+                        onCall = ::openDialer,
+                        onMessageChange = { messageText = it },
+                        onSimToggle = {
+                            selectedSimIndex = (selectedSimIndex + 1) % availableSims.size
+                            availableSims.getOrNull(selectedSimIndex)?.let { SimSlots.announceSwitch(this, it) }
+                        },
+                        onSend = {
+                            val address = contactAddress
+                            val body = messageText.trim()
+                            if (address != null && body.isNotEmpty()) sendMessage(address, body)
+                        },
+                        onHighlightFinished = {
+                            highlightInProgress = false
+                            highlightedMessageId = null
+                        },
+                        onToggleStar = { chosen -> starredIds = StarredMessages.toggle(this, *chosen.map { it.id }.toLongArray()) },
+                        onReportSpam = ::reportSpam,
+                        onDelete = ::deleteMessages,
+                        onForward = { startActivity(NewMessageActivity.forwardIntent(this, it.body)) },
+                        onCopy = ::copyMessages,
+                    )
+                }
             }
         }
         loadMessages()
@@ -236,33 +237,26 @@ class ThreadDetailActivity : AppCompatActivity() {
         }
     }
 
-    /** Android shows its own "copied" confirmation, so there's no toast. */
-    private fun copyMessage(message: Message) {
-        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(getString(R.string.thread_copy), message.body))
+    /** Oldest first, a blank line between messages. Android shows its own "copied" confirmation, so there's no toast. */
+    private fun copyMessages(messages: List<Message>) {
+        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(getString(R.string.thread_copy), messages.joinToString("\n\n") { it.body }))
     }
 
     /** Needs the default SMS role; without it the provider deletes nothing and we say so. */
-    private fun deleteMessage(message: Message) {
+    private fun deleteMessages(toDelete: List<Message>) {
         lifecycleScope.launch {
             val deleted = withContext(Dispatchers.IO) {
-                try {
-                    contentResolver.delete(ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, message.id), null, null) > 0
-                } catch (error: SecurityException) {
-                    Log.w(TAG, "Failed to delete message: ${error.javaClass.simpleName}")
-                    false
-                } catch (error: IllegalArgumentException) {
-                    Log.w(TAG, "Failed to delete message: ${error.javaClass.simpleName}")
-                    false
-                }
+                // All of them is the conversation: one entry in the trash, restored in one go
+                if (toDelete.size > 1 && toDelete.size == messages.size) Trash.moveConversations(this@ThreadDetailActivity, listOf(threadId))
+                else Trash.moveMessages(this@ThreadDetailActivity, toDelete.map { it.id })
             }
             Toast.makeText(
                 this@ThreadDetailActivity,
-                if (deleted) R.string.toast_messages_deleted else R.string.toast_messages_delete_failed,
+                if (deleted.isNotEmpty()) R.string.toast_messages_deleted else R.string.toast_messages_delete_failed,
                 Toast.LENGTH_SHORT,
             ).show()
-            if (deleted) {
-                StarredMessages.remove(this@ThreadDetailActivity, listOf(message.id))
-                starredIds = starredIds - message.id
+            if (deleted.isNotEmpty()) {
+                starredIds = starredIds - deleted
                 loadMessages() // closes the screen if that was the last message
             }
         }
@@ -310,6 +304,8 @@ class ThreadDetailActivity : AppCompatActivity() {
                 finish()
                 return@launch
             }
+            // Only a new last message (or a target to jump to) scrolls; deleting older ones leaves the reader in place
+            val scroll = targetMessageId != null || loaded.lastOrNull()?.id != messages.lastOrNull()?.id
             messages = loaded
             val target = targetMessageId
             if (target != null) {
@@ -317,7 +313,7 @@ class ThreadDetailActivity : AppCompatActivity() {
                 highlightInProgress = highlightedMessageId != null
                 targetMessageId = null
             }
-            scrollRequest++
+            if (scroll) scrollRequest++
         }
     }
 

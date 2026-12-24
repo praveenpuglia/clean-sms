@@ -22,6 +22,7 @@ app/src/main/java/com/praveenpuglia/cleansms/
 ├── MainActivity.kt              # Inbox host: onboarding, permissions, navigation
 ├── InboxViewModel.kt            # Inbox state + SMS provider work (survives rotation)
 ├── AppSettings.kt               # User preferences (SharedPreferences)
+├── Trash.kt / TrashActivity.kt # Deleted messages, kept 30 days in a local database (never backed up)
 ├── SmsSender.kt                 # Single send path (multipart + Sent box record)
 ├── ContactDirectory.kt          # Contact matching/index for SMS addresses
 ├── SimSlots.kt                  # SIM list and subscription → slot mapping
@@ -264,6 +265,9 @@ See [RELEASE_GUIDE.md](RELEASE_GUIDE.md) for detailed instructions.
 1. Add enum value in `MessageCategory.kt`
 2. Update classification logic in `CategoryClassifier.kt`
 3. Update UI in relevant adapters
+
+### Adding an experimental feature
+Add an entry to `ExperimentalFeature.kt` (Settings > Experimental lists every entry with a switch) and check `AppSettings.isFeatureEnabled` wherever the feature appears.
 
 ### Adding a sender logo
 1. Find the brand's exact registered company name(s) in `data/dlt/jio-headers.csv` (case-sensitive; never match on header text, look-alikes exist).

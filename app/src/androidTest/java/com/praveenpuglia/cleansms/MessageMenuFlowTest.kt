@@ -18,7 +18,10 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.net.toUri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
@@ -39,7 +42,7 @@ import org.junit.runner.RunWith
 
 /**
  * A message's menu: reporting any received message to TRAI's 1909 after confirming the exact complaint,
- * and the row of actions every message has (star, forward, copy, delete).
+ * the row of actions every message has (star, forward, copy, delete), and starring or deleting several at once.
  */
 @RunWith(AndroidJUnit4::class)
 class MessageMenuFlowTest {
@@ -118,6 +121,37 @@ class MessageMenuFlowTest {
     }
 
     @Test
+    fun selectedMessagesAreStarredThenDeletedTogetherAndSurviveRotation() {
+        val keep = insert(SPAMMER, "Keep me", System.currentTimeMillis() - 2_000)
+        val first = insert(SPAMMER, "First", System.currentTimeMillis() - 1_000)
+        val second = insert(SPAMMER, "Second", System.currentTimeMillis())
+        StarredMessages.toggle(context, first)
+        launch(SPAMMER).use { scenario ->
+            select(first, second)
+            // One is starred already: the mix is starred, not flipped
+            composeRule.onNodeWithTag(ThreadDetailTestTags.SELECTION_STAR).performClick()
+            composeRule.runOnIdle { assertTrue(StarredMessages.ids(context).containsAll(setOf(first, second))) }
+
+            select(first, second)
+            scenario.recreate()
+            composeRule.waitUntil(5_000) { composeRule.onAllNodesWithText("2 selected").fetchSemanticsNodes().isNotEmpty() }
+            composeRule.onNodeWithTag(ThreadDetailTestTags.SELECTION_DELETE).performClick()
+            composeRule.onNodeWithText("Delete 2 messages?").assertIsDisplayed()
+            composeRule.onNodeWithTag(ThreadDetailTestTags.DELETE_CONFIRM).performClick()
+            composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(ThreadDetailTestTags.message(second)).fetchSemanticsNodes().isEmpty() }
+            composeRule.onNodeWithTag(ThreadDetailTestTags.message(keep)).assertIsDisplayed()
+            assertEquals(listOf("Keep me"), awaitBodies(SPAMMER))
+            assertFalse(StarredMessages.ids(context).any { it == first || it == second })
+
+            // Back leaves the selection, not the conversation
+            select(keep)
+            Espresso.pressBack()
+            composeRule.onNodeWithTag(ThreadDetailTestTags.CONTACT_NAME).assertIsDisplayed()
+            assertEquals(Lifecycle.State.RESUMED, scenario.state)
+        }
+    }
+
+    @Test
     fun deletingTheLastMessageDeletesTheThreadAndClosesTheScreen() {
         val only = insert(LONE_SENDER, "Only message", System.currentTimeMillis())
         val threadId = Telephony.Threads.getOrCreateThreadId(context, setOf(LONE_SENDER))
@@ -174,11 +208,32 @@ class MessageMenuFlowTest {
         }
     }
 
+    @Test
+    fun copyingSelectedMessagesJoinsThemOldestFirst() {
+        val older = insert(SPAMMER, "Flat 4B", System.currentTimeMillis() - 1_000)
+        val newer = insert(SPAMMER, "Gate code 4412", System.currentTimeMillis())
+        launch(SPAMMER).use {
+            select(newer, older)
+            composeRule.onNodeWithTag(ThreadDetailTestTags.SELECTION_COPY).performClick()
+            composeRule.runOnIdle {
+                val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
+                assertEquals("Flat 4B\n\nGate code 4412", clip?.getItemAt(0)?.text?.toString())
+            }
+            composeRule.onNodeWithText("2 selected").assertDoesNotExist()
+        }
+    }
+
     private fun delete(messageId: Long) {
         openMenu(messageId)
         composeRule.onNodeWithTag(ThreadDetailTestTags.DELETE).performClick()
         composeRule.onNodeWithTag(ThreadDetailTestTags.DELETE_DIALOG).assertIsDisplayed()
         composeRule.onNodeWithTag(ThreadDetailTestTags.DELETE_CONFIRM).performClick()
+    }
+
+    private fun select(vararg messageIds: Long) {
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(ThreadDetailTestTags.message(messageIds[0])).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onNodeWithTag(ThreadDetailTestTags.message(messageIds[0])).performTouchInput { longClick() }
+        messageIds.drop(1).forEach { composeRule.onNodeWithTag(ThreadDetailTestTags.message(it)).performClick() }
     }
 
     private fun openMenu(messageId: Long) {

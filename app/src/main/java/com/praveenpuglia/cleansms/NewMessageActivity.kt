@@ -1,6 +1,7 @@
 package com.praveenpuglia.cleansms
 
-import com.praveenpuglia.cleansms.ui.useSharedAxisTransitions
+import com.praveenpuglia.cleansms.ui.WithBackgroundAccessBanner
+import com.praveenpuglia.cleansms.ui.useSlideTransitions
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -33,7 +34,7 @@ class NewMessageActivity : AppCompatActivity() {
         FontThemeHelper.apply(this)
         AppCompatDelegate.setDefaultNightMode(AppSettings.getThemeMode(this))
         super.onCreate(savedInstanceState)
-        useSharedAxisTransitions()
+        useSlideTransitions()
 
         loadContacts()
         setupSimSelector()
@@ -44,33 +45,35 @@ class NewMessageActivity : AppCompatActivity() {
         setContent {
             val suggestions = filterContacts(recipientQuery)
             CleanSmsTheme {
-                NewMessageScreen(
-                    recipients = selectedRecipients,
-                    recipientQuery = recipientQuery,
-                    message = messageText,
-                    suggestions = suggestions,
-                    counter = smsCounter(messageText),
-                    selectedSimNumber = availableSims.getOrNull(selectedSimIndex)?.simSlotIndex?.plus(1),
-                    showSimSelector = availableSims.size > 1,
-                    onBack = ::finish,
-                    onRecipientQueryChange = { recipientQuery = it },
-                    onRecipientSelected = ::onContactSelected,
-                    onRecipientRemoved = { selectedRecipients.remove(it) },
-                    onRemoveLastRecipient = {
-                        if (recipientQuery.isEmpty() && selectedRecipients.isNotEmpty()) {
-                            selectedRecipients.removeAt(selectedRecipients.lastIndex)
-                            true
-                        } else {
-                            false
-                        }
-                    },
-                    onMessageChange = { messageText = it },
-                    onSimToggle = {
-                        selectedSimIndex = (selectedSimIndex + 1) % availableSims.size
-                        availableSims.getOrNull(selectedSimIndex)?.let { SimSlots.announceSwitch(this, it) }
-                    },
-                    onSend = ::sendMessage,
-                )
+                WithBackgroundAccessBanner {
+                    NewMessageScreen(
+                        recipients = selectedRecipients,
+                        recipientQuery = recipientQuery,
+                        message = messageText,
+                        suggestions = suggestions,
+                        counter = smsCounter(messageText),
+                        selectedSimNumber = availableSims.getOrNull(selectedSimIndex)?.simSlotIndex?.plus(1),
+                        showSimSelector = availableSims.size > 1,
+                        onBack = ::finish,
+                        onRecipientQueryChange = { recipientQuery = it },
+                        onRecipientSelected = ::onContactSelected,
+                        onRecipientRemoved = { selectedRecipients.remove(it) },
+                        onRemoveLastRecipient = {
+                            if (recipientQuery.isEmpty() && selectedRecipients.isNotEmpty()) {
+                                selectedRecipients.removeAt(selectedRecipients.lastIndex)
+                                true
+                            } else {
+                                false
+                            }
+                        },
+                        onMessageChange = { messageText = it },
+                        onSimToggle = {
+                            selectedSimIndex = (selectedSimIndex + 1) % availableSims.size
+                            availableSims.getOrNull(selectedSimIndex)?.let { SimSlots.announceSwitch(this, it) }
+                        },
+                        onSend = ::sendMessage,
+                    )
+                }
             }
         }
     }

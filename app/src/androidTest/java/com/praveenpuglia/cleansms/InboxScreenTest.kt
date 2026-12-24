@@ -65,6 +65,51 @@ class InboxScreenTest {
     }
 
     @Test
+    fun emptyTabsSayWhyTheyAreEmptyButNotWhileLoading() {
+        val read = ThreadItem(10, "+919876543210", 3, "Call me", contactName = "Mom", category = MessageCategory.PERSONAL)
+        var page by mutableStateOf<InboxPage>(InboxPage.CategoryPage(MessageCategory.PERSONAL))
+        var threads by mutableStateOf(emptyList<ThreadItem>())
+        var unread by mutableStateOf(false)
+        var loaded by mutableStateOf(false)
+        composeRule.setContent {
+            CleanSmsTheme {
+                InboxScreen(
+                    pages = listOf(page), selectedPageIndex = 0, scrollToTopRequest = 0,
+                    allThreads = threads, otpMessages = emptyList(), allItems = emptyList(), starredItems = emptyList(),
+                    searchResults = emptyList(), searchMode = false, searchQuery = "", unreadOnly = unread,
+                    selectionMode = false, selectedThreadIds = emptySet(), selectedMessageIds = emptySet(),
+                    promoMuted = false, permissionRequired = false, showDeleteDialog = false,
+                    onPageSelected = {}, onSearchModeChange = {}, onSearchQueryChange = {}, onUnreadOnlyChange = {},
+                    onOpenStats = {}, onOpenSettings = {}, onNewMessage = {},
+                    onThreadClick = {}, onThreadAvatarClick = {}, onThreadLongClick = {},
+                    onOtpClick = {}, onOtpAvatarClick = {}, onOtpLongClick = {}, onCopyOtp = {}, onMessageClick = {},
+                    onSelectAll = {}, onMarkAsRead = {}, onDeleteRequest = {}, onDeleteConfirm = {}, onDeleteDismiss = {},
+                    loaded = loaded,
+                )
+            }
+        }
+        val empty = composeRule.onNodeWithTag(MainInboxTestTags.EMPTY)
+        empty.assertDoesNotExist()
+
+        loaded = true
+        composeRule.onNodeWithText("No messages here", substring = true).assertIsDisplayed()
+        threads = listOf(read)
+        empty.assertDoesNotExist()
+        unread = true
+        composeRule.onNodeWithText("All caught up", substring = true).assertIsDisplayed()
+
+        // The All tab's messages arrive after the threads: not empty, just not here yet
+        unread = false
+        page = InboxPage.All
+        empty.assertDoesNotExist()
+        threads = emptyList()
+        composeRule.onNodeWithText("clutter-free inbox", substring = true).assertIsDisplayed()
+
+        page = InboxPage.Starred
+        composeRule.onNodeWithText("Keep the good ones close", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun allOtpAndCategoryPagesRenderTheirOwnRowsAndActions() {
         val pages = listOf(InboxPage.All, InboxPage.Otp, InboxPage.CategoryPage(MessageCategory.PERSONAL))
         val thread = ThreadItem(10, "+919876543210", 3, "Call me", contactName = "Mom", category = MessageCategory.PERSONAL, unreadCount = 2, hasSpam = true)
@@ -119,6 +164,9 @@ class InboxScreenTest {
         }
 
         composeRule.onNodeWithTag(MainInboxTestTags.tab(0)).assertIsSelected()
+        // The title and first tab's label both start 20dp in, like the back arrow on other screens
+        assertEquals(20f, composeRule.onNodeWithText("Messages").getBoundsInRoot().left.value, 0.5f)
+        assertEquals(20f, composeRule.onNodeWithText("All", useUnmergedTree = true).getBoundsInRoot().left.value, 0.5f)
         composeRule.onNodeWithTag(MainInboxTestTags.message(30)).assertIsDisplayed()
         composeRule.onNodeWithTag(MainInboxTestTags.tabUnread(0), useUnmergedTree = true).assertExists()
 

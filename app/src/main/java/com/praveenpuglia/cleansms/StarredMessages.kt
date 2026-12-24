@@ -17,9 +17,10 @@ object StarredMessages {
     fun ids(context: Context): Set<Long> =
         prefs(context).getStringSet(KEY_IDS, emptySet()).orEmpty().mapNotNull(String::toLongOrNull).toSet()
 
-    /** Returns the new set. */
-    fun toggle(context: Context, messageId: Long): Set<Long> {
-        val ids = ids(context).let { if (messageId in it) it - messageId else it + messageId }
+    /** Unstars the messages if all of them are starred, otherwise stars them all. Returns the new set. */
+    fun toggle(context: Context, vararg messageIds: Long): Set<Long> {
+        val chosen = messageIds.toSet()
+        val ids = ids(context).let { if (it.containsAll(chosen)) it - chosen else it + chosen }
         prefs(context).edit { putStringSet(KEY_IDS, ids.mapTo(HashSet(), Long::toString)) }
         return ids
     }
