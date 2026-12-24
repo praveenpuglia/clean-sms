@@ -115,6 +115,7 @@
          (scripts/whats_new.py) renames it to the released version and also sends the points to Play and GitHub. -->
     <array name="whats_new">
         <item>@array/whats_new_next</item>
+        <item>@array/whats_new_4_4_0</item>
         <item>@array/whats_new_4_3_0</item>
         <item>@array/whats_new_4_2_2</item>
         <item>@array/whats_new_4_2_1</item>
@@ -139,6 +140,9 @@
     </array>
     <string-array name="whats_new_next">
         <item>Upcoming</item>
+    </string-array>
+    <string-array name="whats_new_4_4_0">
+        <item>4.4.0</item>
         <item>Deleted messages and conversations now go to Trash, in the ⋮ menu, for 30 days. Restore them just as they were.</item>
         <item>Tap and hold messages in a conversation to copy, star or delete several at once.</item>
         <item>Highlights starts locked: tap the eye to unlock it. Don\'t want it? Turn it off in Settings, under Experimental.</item>
