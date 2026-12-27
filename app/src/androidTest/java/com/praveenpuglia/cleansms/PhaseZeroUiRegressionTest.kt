@@ -98,7 +98,7 @@ class PhaseZeroUiRegressionTest {
         val tag = SettingsTestTags.feature(ExperimentalFeature.HIGHLIGHTS)
         try {
             ActivityScenario.launch(MainActivity::class.java).use { composeRule.onNodeWithText("Highlights").assertIsDisplayed() }
-            ActivityScenario.launch(SettingsActivity::class.java).use {
+            ActivityScenario.launch<SettingsActivity>(SettingsActivity.intent(context, SettingsSection.EXPERIMENTAL)).use {
                 composeRule.onNodeWithTag(tag).performScrollTo().assertIsOn().performClick()
                 composeRule.onNodeWithTag(tag).assertIsOff()
             }
@@ -119,11 +119,13 @@ class PhaseZeroUiRegressionTest {
         AppSettings.setTabReorderHintSeen(context)
         AppSettings.setPromoNotificationsEnabled(context, true)
 
-        ActivityScenario.launch(SettingsActivity::class.java).use {
-            composeRule.onNodeWithTag(SettingsTestTags.ALL_TAB).assertIsOn()
-            composeRule.onNodeWithTag(SettingsTestTags.DEFAULT_TAB).assertTextContains("All")
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.intent(context, SettingsSection.NOTIFICATIONS)).use {
             composeRule.onNodeWithTag(SettingsTestTags.PROMO_NOTIFICATIONS).performScrollTo().performClick()
             composeRule.onNodeWithTag(SettingsTestTags.PROMO_NOTIFICATIONS).assertIsOff()
+        }
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.intent(context, SettingsSection.INBOX)).use {
+            composeRule.onNodeWithTag(SettingsTestTags.ALL_TAB).assertIsOn()
+            composeRule.onNodeWithTag(SettingsTestTags.DEFAULT_TAB).assertTextContains("All")
             composeRule.onNodeWithTag(SettingsTestTags.ALL_TAB).performScrollTo().performClick()
             composeRule.onNodeWithTag(SettingsTestTags.ALL_TAB).assertIsOff()
             composeRule.onNodeWithTag(SettingsTestTags.DEFAULT_TAB).assertTextContains("OTPs")
@@ -141,7 +143,7 @@ class PhaseZeroUiRegressionTest {
         assertFalse(AppSettings.getDeliveryReportsEnabled(context))
 
         try {
-            ActivityScenario.launch(SettingsActivity::class.java).use {
+            ActivityScenario.launch<SettingsActivity>(SettingsActivity.intent(context, SettingsSection.NOTIFICATIONS)).use {
                 composeRule.onNodeWithTag(SettingsTestTags.DELIVERY_REPORTS).performScrollTo().assertIsOff().performClick()
                 composeRule.onNodeWithTag(SettingsTestTags.DELIVERY_REPORTS).assertIsOn()
             }

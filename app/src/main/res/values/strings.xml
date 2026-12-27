@@ -38,6 +38,7 @@
     <string name="tab_move_right">Move right</string>
     <string name="tab_all">All</string>
     <string name="tab_starred">Starred</string>
+    <string name="tab_count_max">999+</string>
     <string name="empty_unread_title">All caught up</string>
     <string name="empty_unread_body">Nothing left to read here</string>
     <string name="empty_tab_title">Nice and quiet</string>
@@ -47,8 +48,19 @@
     <string name="empty_starred_title">Keep the good ones close</string>
     <string name="empty_starred_body">Tap and hold a message in a conversation, then star it to find it here</string>
     <string name="settings_all_tab_title">All messages tab</string>
-    <string name="settings_all_tab_subtitle">Browse every message in one chronological list. The same view is also available from search</string>
-    <string name="settings_highlights_subtitle">A tab showing money in and out, read from bank alerts on your phone</string>
+    <string name="settings_all_tab_subtitle">Every message in one list, newest first</string>
+    <string name="settings_highlights_subtitle">Money in and out, read from bank alerts on your phone</string>
+    <string name="group_notice_title">Conversations are grouped by sender</string>
+    <string name="group_notice_body">A business can message you from several IDs, like VM-HDFCBK-T and JD-HDFCBK-T. They\'re now one conversation. To separate them again, go to Settings > Inbox.</string>
+    <string name="group_notice_settings">Open settings</string>
+    <string name="settings_group_senders_title">Group by sender</string>
+    <string name="settings_group_senders_subtitle">One conversation per business in each tab</string>
+    <string-array name="settings_group_senders_info">
+        <item>A business can message you from several sender IDs, like VM-HDFCBK-T and JD-HDFCBK-T. This shows them as one conversation, HDFCBK.</item>
+        <item>Its transactions, service messages and promotions stay in their own tabs.</item>
+        <item>Pin, mute and block cover the whole group, even IDs that haven\'t messaged you yet. An ID you block while this is off blocks its whole group once it\'s on, OTPs included.</item>
+        <item>Your messages aren\'t changed. Switch it off any time to see each sender ID separately again.</item>
+    </string-array>
     <string name="settings_font_label">Font</string>
     <string name="settings_font_sample">Hello!</string>
     <string name="settings_title">Settings</string>
@@ -58,7 +70,15 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_system">System</string>
-    <string name="settings_organization">Organization</string>
+    <string name="settings_inbox">Inbox</string>
+    <string name="settings_summary_logos_on">%1$s theme, logos on</string>
+    <string name="settings_summary_logos_off">%1$s theme, logos off</string>
+    <string name="settings_summary_opens_on">Opens on %1$s</string>
+    <string name="settings_summary_promos_on">Promotions notify you</string>
+    <string name="settings_summary_promos_off">Promotions are muted</string>
+    <string name="settings_summary_features">%1$d of %2$d on</string>
+    <string name="settings_summary_backup">Save or restore your messages</string>
+    <string name="settings_summary_version">Version %1$s</string>
     <string name="settings_default_tab">Default Tab</string>
     <string name="settings_otp_auto_delete_title">Delete OTPs automatically</string>
     <string name="settings_otp_auto_delete_subtitle">Starred OTPs are always kept</string>
@@ -85,19 +105,13 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <string name="settings_sending">Sending</string>
     <string name="settings_delivery_reports_title">Delivery reports</string>
-    <string name="settings_delivery_reports_subtitle">Show when your message reaches the recipient.</string>
-    <string-array name="settings_sending_info">
-        <item>Delivery reports come from your carrier, one for each message you send.</item>
-        <item>Some carriers charge for them, especially when roaming. Check your plan if unsure.</item>
-        <item>They\'re off unless you turn them on.</item>
-    </string-array>
-    <string name="settings_notifications">Notifications</string>
+    <string name="settings_delivery_reports_subtitle">Show when a message reaches the recipient. Some carriers charge for this.</string>
+    <string name="settings_notifications">Notifications &amp; sending</string>
     <string name="settings_promo_notifications_title">Promotional notifications</string>
     <string name="settings_promo_notifications_subtitle">Show alerts for sales and offers</string>
     <string name="settings_sender_logos_title">Show sender logos</string>
-    <string name="settings_sender_logos_subtitle">Logos for verified business senders in your inbox, matched on your device</string>
+    <string name="settings_sender_logos_subtitle">Logos of verified businesses, matched on your phone</string>
     <string name="settings_trademark_notice">All brand names, logos and trademarks shown in Clean SMS belong to their respective owners. They are used only to identify the sender of a message and do not imply any affiliation with or endorsement by those companies.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
@@ -140,6 +154,13 @@
     </array>
     <string-array name="whats_new_next">
         <item>Upcoming</item>
+        <item>Tabs show how many conversations they hold, or how many are unread when filtered.</item>
+        <item>Delete a message from its notification. It goes to Trash.</item>
+        <item>Pin, mute or block a sender: tap and hold a conversation, then tap ⋮. Muted senders can still send you OTPs.</item>
+        <item>Tap and hold to select in All messages and Starred too, or to mark as unread.</item>
+        <item>Each business is now one conversation per tab. To undo it: Settings > Inbox.</item>
+        <item>Settings are tidier.</item>
+        <item>A New Year surprise next to Messages. Tap it a few times.</item>
     </string-array>
     <string-array name="whats_new_4_4_0">
         <item>4.4.0</item>
@@ -275,7 +296,7 @@
         <item>Picture messages (MMS) aren\'t included.</item>
         <item>Importing needs Clean SMS to be your default SMS app.</item>
     </string-array>
-    <string name="settings_section_info">About %1$s</string>
+    <string name="settings_help">Help with %1$s</string>
     <string name="settings_backup_export">Export</string>
     <string name="settings_backup_import">Import</string>
     <string name="settings_backup_exporting">Exporting %1$d of %2$d…</string>
@@ -392,6 +413,7 @@
     <string name="toast_contact_not_found">Contact not available</string>
     <string name="toast_contact_permission_required">Allow contact access to open saved contacts</string>
     <string name="delete_selected_content_description">Delete selected conversations or messages</string>
+    <string name="mark_selected_unread_content_description">Mark selected conversations or messages as unread</string>
     <string name="mark_selected_read_content_description">Mark selected conversations or messages as read</string>
     <string name="select_all_content_description">Select all items</string>
     <string name="deselect_all_content_description">Deselect all items</string>
@@ -409,6 +431,28 @@
     <string name="dialog_delete_positive">Delete</string>
     <string name="dialog_delete_negative">Cancel</string>
     <string name="toast_messages_deleted">Moved to Trash</string>
+    <string name="new_year_firework">Firework</string>
+    <string name="new_year_greeting">Happy New Year!</string>
+    <string name="sender_pin">Pin</string>
+    <string name="sender_unpin">Unpin</string>
+    <string name="sender_pinned">Pinned</string>
+    <string name="sender_mute">Mute</string>
+    <string name="sender_unmute">Unmute</string>
+    <string name="sender_muted">Muted</string>
+    <string name="sender_block">Block</string>
+    <string name="sender_unblock">Unblock</string>
+    <string name="sender_block_title">Block sender?</string>
+    <string name="sender_block_body">You won\'t be notified of new messages, not even OTPs. Everything from this sender moves to Blocked, in the ⋮ menu, where you can unblock it any time.</string>
+    <string name="toast_sender_pinned">Pinned to the top of its tab</string>
+    <string name="toast_sender_unpinned">Unpinned</string>
+    <string name="toast_sender_muted">Muted. You\'ll still be notified of OTPs.</string>
+    <string name="toast_sender_unmuted">Unmuted</string>
+    <string name="toast_sender_blocked">Moved to Blocked</string>
+    <string name="toast_sender_unblocked">Unblocked</string>
+    <string name="blocked_title">Blocked</string>
+    <string name="blocked_empty_title">Nobody\'s blocked</string>
+    <string name="blocked_empty_body">Block a sender from their conversation, and their messages stay here, out of your way</string>
+    <string name="blocked_no_messages">No messages</string>
     <string name="trash_title">Trash</string>
     <string name="trash_note">Items are deleted for good after %1$d days here.</string>
     <string name="trash_delete_note">You can restore from Trash for %1$d days.</string>
@@ -431,6 +475,8 @@
         <item quantity="other">%1$d days left</item>
     </plurals>
     <string name="toast_messages_delete_failed">Nothing was deleted</string>
+    <string name="toast_messages_marked_unread">Marked as unread</string>
+    <string name="toast_messages_mark_unread_failed">Couldn\'t mark as unread</string>
     <string name="toast_messages_marked_read">Marked as read</string>
     <string name="toast_messages_mark_read_failed">Couldn\'t mark as read</string>
     <string name="onboarding_logo_description">Clean SMS logo</string>

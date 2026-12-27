@@ -170,6 +170,7 @@ private fun MoreMenu(onOpenSettings: () -> Unit) {
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.settings_title)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_settings), contentDescription = null) },
                 onClick = {
                     expanded = false
                     onOpenSettings()

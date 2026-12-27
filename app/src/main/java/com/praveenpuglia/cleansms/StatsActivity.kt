@@ -124,9 +124,17 @@ class StatsActivity : AppCompatActivity() {
         val categories = pending.distinctBy { it.threadId }.associate { record ->
             record.threadId to CategoryStorage.getCategoryOrCompute(this, record.address, record.threadId)
         }
+        // Count conversations the way the inbox shows them
+        val shownAs = HashMap<Long, Long>()
+        val groups = HashMap<Pair<String, MessageCategory>, Long>()
+        val grouping = SenderGroups.enabled(this)
+        pending.distinctBy { it.threadId }.forEach { record ->
+            val key = if (grouping) SenderGroups.keyFor(record.address) else null
+            shownAs[record.threadId] = if (key == null) record.threadId else groups.getOrPut(key to categories.getValue(record.threadId)) { record.threadId }
+        }
         return pending.map { record ->
             StatsMessageRecord(
-                threadId = record.threadId,
+                threadId = shownAs.getValue(record.threadId),
                 date = record.date,
                 type = record.type,
                 isUnread = record.isUnread,

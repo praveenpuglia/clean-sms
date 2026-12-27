@@ -43,6 +43,7 @@
         <activity android:name=".StatsActivity" android:exported="false" />
         <activity android:name=".MoneyActivity" android:exported="false" />
         <activity android:name=".TrashActivity" android:exported="false" />
+        <activity android:name=".BlockedActivity" android:exported="false" />
 
         <activity 
             android:name=".NewMessageActivity" 
@@ -97,6 +98,10 @@
 
         <receiver
             android:name=".MarkReadReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".DeleteMessageReceiver"
             android:exported="false" />
 
         <receiver

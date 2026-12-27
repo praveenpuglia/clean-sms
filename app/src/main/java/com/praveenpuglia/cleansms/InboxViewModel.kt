@@ -1,7 +1,6 @@
 package com.praveenpuglia.cleansms
 
 import android.app.Application
-import android.content.ContentUris
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteException
@@ -9,10 +8,12 @@ import android.net.Uri
 import android.provider.Telephony
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -62,6 +63,9 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
     var searchResults by mutableStateOf<List<SearchResultItem>>(emptyList()); private set
     private var allMessagesForSearch: List<SearchResultItem> = emptyList()
 
+    /** Conversations with blocked senders: left out of every list here, search included. */
+    @Volatile private var blockedThreadIds: Set<Long> = emptySet()
+
     private var configuredAllTab: Boolean? = null
     private var inboxLoad: Job? = null
     private var inboxReloadPending = false
@@ -84,8 +88,11 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
      * and pick the first message we see for each thread_id.
      */
     private fun loadSmsThreads(): List<ThreadItem> {
+        val rulesOf = SenderRules.lookup(app)
         val uri: Uri = "content://sms".toUri()
-        val projection = arrayOf("thread_id", "address", "date", "body", "read")
+        val projection = arrayOf("thread_id", "address", "date", "body", "read", "_id")
+        val markedUnread = MarkedUnread.ids(app)
+        val threadsMarkedUnread = mutableSetOf<Long>()
         val sortOrder = "date DESC"
         val cursor: Cursor? = resolver.query(uri, projection, null, null, sortOrder)
         val map = LinkedHashMap<Long, ThreadItem>()
@@ -98,6 +105,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
             val idxDate = c.getColumnIndex("date")
             val idxBody = c.getColumnIndex("body")
             val idxRead = c.getColumnIndex("read")
+            val idxId = c.getColumnIndex("_id")
 
             while (c.moveToNext()) {
                 val threadId = if (idxThread >= 0) c.getLong(idxThread) else -1L
@@ -115,10 +123,12 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
                     // Categorize the thread
                     val category = CategoryStorage.getCategoryOrCompute(app, address, threadId)
                     
-                    map[threadId] = ThreadItem(threadId, address, date, body, category = category)
+                    map[threadId] = ThreadItem(threadId, address, date, body, category = category, rules = rulesOf(address))
                 }
                 val isUnread = idxRead >= 0 && c.getInt(idxRead) == 0
-                if (isUnread) {
+                if (isUnread && idxId >= 0 && c.getLong(idxId) in markedUnread) {
+                    threadsMarkedUnread += threadId
+                } else if (isUnread) {
                     unreadCounts[threadId] = (unreadCounts[threadId] ?: 0) + 1
                 }
             }
@@ -127,7 +137,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
         return map.values.map { item ->
             val unread = unreadCounts[item.threadId] ?: 0
             val hasSpam = threadsWithSpam.contains(item.threadId)
-            item.copy(unreadCount = unread, hasSpam = hasSpam)
+            item.copy(unreadCount = unread, markedUnread = item.threadId in threadsMarkedUnread, hasSpam = hasSpam)
         }
     }
 
@@ -150,6 +160,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
             val idxSubId = cursor.getColumnIndex("sub_id")
 
             while (cursor.moveToNext() && results.size < otpFetchLimit) {
+                if (idxThread >= 0 && cursor.getLong(idxThread) in blockedThreadIds) continue
                 val body = if (idxBody >= 0) cursor.getString(idxBody) ?: "" else ""
                 val otpCode = extractOtpFromBody(body)
                 if (otpCode != null) {
@@ -213,6 +224,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
                 while (cursor.moveToNext()) {
                     val messageId = if (idxId >= 0) cursor.getLong(idxId) else continue
                     val threadId = if (idxThreadId >= 0) cursor.getLong(idxThreadId) else -1L
+                    if (threadId in blockedThreadIds) continue
                     val address = if (idxAddress >= 0) cursor.getString(idxAddress) ?: "" else ""
                     val body = if (idxBody >= 0) cursor.getString(idxBody) ?: "" else ""
                     val date = if (idxDate >= 0) cursor.getLong(idxDate) else 0L
@@ -279,13 +291,13 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
         selectedThreadIds = selectedThreadIds + item.threadId
     }
 
-    fun startOtpSelection(item: OtpMessageItem) {
+    fun startMessageSelection(messageId: Long) {
         if (!selectionMode) {
             selectionMode = true
             selectedThreadIds = emptySet()
             selectedMessageIds = emptySet()
         }
-        selectedMessageIds = selectedMessageIds + item.messageId
+        selectedMessageIds = selectedMessageIds + messageId
     }
 
     fun toggleThreadSelection(item: ThreadItem) {
@@ -299,12 +311,12 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun toggleOtpSelection(item: OtpMessageItem) {
+    fun toggleMessageSelection(messageId: Long) {
         if (!selectionMode) {
-            startOtpSelection(item)
+            startMessageSelection(messageId)
             return
         }
-        selectedMessageIds = if (item.messageId in selectedMessageIds) selectedMessageIds - item.messageId else selectedMessageIds + item.messageId
+        selectedMessageIds = if (messageId in selectedMessageIds) selectedMessageIds - messageId else selectedMessageIds + messageId
         if (selectionMode && selectionCount() == 0) {
             exitSelectionMode()
         }
@@ -321,30 +333,70 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
         selectedMessageIds = emptySet()
     }
 
-    /** What Select all acts on: the current page's threads or OTP messages (unread only, if filtered); null on pages without selection. */
+    /** What Select all acts on: the current page's threads, or its messages (unread only, if filtered). */
     private fun selectableOnPage(): Set<Long>? = when (val page = pages.getOrNull(selectedPageIndex)) {
         is InboxPage.Otp -> otpMessages.filter { !unreadOnly || it.isUnread }.map { it.messageId }.toSet()
         is InboxPage.CategoryPage -> allThreads.filter { it.category == page.category && (!unreadOnly || it.hasUnread) }.map { it.threadId }.toSet()
-        else -> null // All and Starred are chronological message lists, with no selection mode (mirrors search)
+        InboxPage.All -> allTabItems.mapTo(HashSet()) { it.messageId } // already filtered
+        InboxPage.Starred -> starredItems.filter { !unreadOnly || it.isUnread }.mapTo(HashSet()) { it.messageId }
+        null -> null
     }
 
-    private val otpPageSelected get() = pages.getOrNull(selectedPageIndex) is InboxPage.Otp
+    /** Every page but the categories lists single messages. */
+    private val messagePageSelected get() = pages.getOrNull(selectedPageIndex) !is InboxPage.CategoryPage
+
+    /** Every listed message to its thread. */
+    private fun threadsByMessage(): Map<Long, Long> = HashMap<Long, Long>().apply {
+        otpMessages.forEach { put(it.messageId, it.threadId) }
+        allTabItems.forEach { put(it.messageId, it.threadId) }
+        starredItems.forEach { put(it.messageId, it.threadId) }
+    }
 
     /** Everything Select all acts on is already selected, so the button now deselects. Snapshot-backed, so the UI follows it. */
     val allSelectedOnPage: Boolean
         get() {
             val ids = selectableOnPage() ?: return false
-            return ids.isNotEmpty() && (if (otpPageSelected) selectedMessageIds else selectedThreadIds).containsAll(ids)
+            return ids.isNotEmpty() && (if (messagePageSelected) selectedMessageIds else selectedThreadIds).containsAll(ids)
         }
 
     fun toggleSelectAll() {
         if (!selectionMode) return
         val ids = selectableOnPage() ?: return
         if (allSelectedOnPage) {
-            if (otpPageSelected) selectedMessageIds = selectedMessageIds - ids else selectedThreadIds = selectedThreadIds - ids
+            if (messagePageSelected) selectedMessageIds = selectedMessageIds - ids else selectedThreadIds = selectedThreadIds - ids
             if (selectionCount() == 0) exitSelectionMode()
         } else {
-            if (otpPageSelected) selectedMessageIds = selectedMessageIds + ids else selectedThreadIds = selectedThreadIds + ids
+            if (messagePageSelected) selectedMessageIds = selectedMessageIds + ids else selectedThreadIds = selectedThreadIds + ids
+        }
+    }
+
+    /** The selected rows' conversations; a grouped row stands for several. */
+    private fun selectedConversations(): Set<Long> = allThreads.filter { it.threadId in selectedThreadIds }.flatMapTo(HashSet()) { it.threadIds }
+
+    private fun byConversation(threads: List<ThreadItem>): Map<Long, ThreadItem> = HashMap<Long, ThreadItem>().apply {
+        threads.forEach { thread -> thread.threadIds.forEach { put(it, thread) } }
+    }
+
+    /** The conversations selected, or that the selected messages belong to. */
+    private val selectedThreads: List<ThreadItem> by derivedStateOf {
+        val viaMessages = if (selectedMessageIds.isEmpty()) emptySet() else threadsByMessage().filterKeys { it in selectedMessageIds }.values.toSet()
+        allThreads.filter { it.threadId in selectedThreadIds || it.threadIds.any(viaMessages::contains) }
+    }
+
+    /** The rules every selected sender already has, so the menu offers to undo those. */
+    val selectedSenderRules: Set<SenderRule> by derivedStateOf {
+        selectedThreads.map { it.rules }.reduceOrNull { common, rules -> common intersect rules }.orEmpty()
+    }
+
+    fun setRuleForSelection(rule: SenderRule, on: Boolean) {
+        val addresses = selectedThreads.flatMap { it.addresses }
+        exitSelectionMode() // see markSelectionAsRead
+        if (addresses.isEmpty()) return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { SenderRules.set(app, rule, addresses, on) }
+            if (rule == SenderRule.BLOCKED) addresses.forEach { NotificationManagerCompat.from(app).cancel(it.hashCode()) } // one per sender
+            Toast.makeText(app, rule.confirmation(on), Toast.LENGTH_SHORT).show()
+            reload()
         }
     }
 
@@ -357,8 +409,28 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
         showDeleteDialog = true
     }
 
+    /** Any of the selection is unread, so the toolbar offers to mark it read; otherwise unread. */
+    val selectionHasUnread: Boolean by derivedStateOf {
+        allThreads.any { it.threadId in selectedThreadIds && it.hasUnread } ||
+            selectedMessageIds.isNotEmpty() && (
+                otpMessages.any { it.isUnread && it.messageId in selectedMessageIds } ||
+                    (allTabItems.asSequence() + starredItems).any { it.isUnread && it.messageId in selectedMessageIds }
+                )
+    }
+
+    fun markSelectionAsUnread() {
+        val conversations = allThreads.filter { it.threadId in selectedThreadIds }.map { it.threadIds }
+        val messageIds = selectedMessageIds.toSet()
+        exitSelectionMode() // see markSelectionAsRead
+        viewModelScope.launch {
+            val marked = withContext(Dispatchers.IO) { MarkedUnread.mark(app, conversations, messageIds) }
+            Toast.makeText(app, if (marked) R.string.toast_messages_marked_unread else R.string.toast_messages_mark_unread_failed, Toast.LENGTH_SHORT).show()
+            reload()
+        }
+    }
+
     fun markSelectionAsRead() {
-        val threadIds = selectedThreadIds.toSet()
+        val threadIds = selectedConversations()
         val messageIds = selectedMessageIds.toSet()
         if (threadIds.isEmpty() && messageIds.isEmpty()) {
             exitSelectionMode()
@@ -380,11 +452,12 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
                             arrayOf(threadId.toString()),
                         )
                     }
-                    messageIds.forEach { messageId ->
+                    // In batches: select all on the All tab can be thousands
+                    messageIds.chunked(200).forEach { ids ->
                         resolver.update(
-                            ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, messageId),
+                            Telephony.Sms.CONTENT_URI,
                             values,
-                            "${Telephony.Sms.READ} = 0",
+                            "${Telephony.Sms._ID} IN (${ids.joinToString(",")}) AND ${Telephony.Sms.READ} = 0",
                             null,
                         )
                     }
@@ -408,13 +481,14 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
 
     fun performDeletion() {
         showDeleteDialog = false
-        val threadIds = selectedThreadIds.toSet()
+        val threadIds = selectedConversations()
         val messageIds = selectedMessageIds.toSet()
         if (threadIds.isEmpty() && messageIds.isEmpty()) {
             exitSelectionMode()
             return
         }
-        val messageToThread = otpMessages.associate { it.messageId to it.threadId }
+        val conversations = allThreads.filter { it.threadId in selectedThreadIds }.map { it.threadIds }
+        val messageToThread = threadsByMessage()
         val filteredMessageIds = messageIds.filter { id ->
             val threadId = messageToThread[id]
             threadId == null || !threadIds.contains(threadId)
@@ -423,7 +497,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
         exitSelectionMode() // see markSelectionAsRead
         viewModelScope.launch {
             val deleted = withContext(Dispatchers.IO) {
-                (Trash.moveConversations(app, threadIds) + Trash.moveMessages(app, filteredMessageIds))
+                (Trash.moveConversations(app, conversations) + Trash.moveMessages(app, filteredMessageIds))
                     .also { MarkReadReceiver.dismissSettledNotifications(app) }
             }
             val message = if (deleted.isNotEmpty()) R.string.toast_messages_deleted else R.string.toast_messages_delete_failed
@@ -435,7 +509,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
     private fun pruneSelection(): Boolean {
         var changed = false
         val validThreadIds = allThreads.map { it.threadId }.toSet()
-        val validMessageIds = otpMessages.map { it.messageId }.toSet()
+        val validMessageIds = if (selectedMessageIds.isEmpty()) emptySet() else threadsByMessage().keys
         val retainedThreads = selectedThreadIds.intersect(validThreadIds)
         val retainedMessages = selectedMessageIds.intersect(validMessageIds)
         if (retainedThreads != selectedThreadIds) {
@@ -499,7 +573,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun loadAllItemsForAllTab() {
         val unreadOnly = unreadOnly
-        val threadsById = allThreads.associateBy { it.threadId }
+        val threadsById = byConversation(allThreads)
         allTabLoad?.cancel()
         allTabLoad = viewModelScope.launch {
             allTabItems = withContext(Dispatchers.IO) {
@@ -507,6 +581,7 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
                     .let { if (unreadOnly) it.filter { item -> item.isUnread } else it }
                     .sortedByDescending { it.date }
             }
+            pruneSelection()
         }
     }
 
@@ -515,11 +590,11 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
         StarredMessages.prune(app)
         val ids = StarredMessages.ids(app)
         if (ids.isEmpty()) return emptyList()
-        return queryAllMessagesForSearch(threads.associateBy { it.threadId }, "_id IN (${ids.joinToString(",")})")
+        return queryAllMessagesForSearch(byConversation(threads), "_id IN (${ids.joinToString(",")})")
     }
 
     private fun loadAllMessagesForSearch() {
-        val threadsById = allThreads.associateBy { it.threadId }
+        val threadsById = byConversation(allThreads)
         searchLoad?.cancel()
         searchLoad = viewModelScope.launch {
             val messages = withContext(Dispatchers.IO) { queryAllMessagesForSearch(threadsById) }
@@ -542,7 +617,11 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
                 inboxReloadPending = false
                 val (threads, otp, starred) = withContext(Dispatchers.IO) {
                     Trash.purge(app)
-                    val enrichedThreads = loadSmsThreads().map { t ->
+                    val (blocked, visible) = loadSmsThreads().partition { SenderRule.BLOCKED in it.rules }
+                    blockedThreadIds = blocked.mapTo(HashSet()) { it.threadId }
+                    // Stable, so pinned conversations keep newest first among themselves
+                    val rows = if (SenderGroups.enabled(app)) groupBySender(visible) else visible
+                    val enrichedThreads = rows.sortedByDescending { SenderRule.PINNED in it.rules }.map { t ->
                         val hit = ContactDirectory.resolve(app, t.nameOrAddress)?.takeIf(ContactInfo::hasAny)
                         // No contact: a bundled brand logo (verified DLT owner) fills the avatar.
                         hit?.let { t.copy(contactName = it.name, contactPhotoUri = it.photoUri, contactLookupUri = it.lookupUri) }

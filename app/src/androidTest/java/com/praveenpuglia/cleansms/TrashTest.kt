@@ -68,7 +68,7 @@ class TrashTest {
         val before = rows()
         val thread = Telephony.Threads.getOrCreateThreadId(context, setOf(ADDRESS))
 
-        assertEquals(3, Trash.moveConversations(context, listOf(thread)).size)
+        assertEquals(3, Trash.moveConversations(context, listOf(listOf(thread))).size)
         assertEquals(emptyList<Any>(), rows())
         assertFalse(starred in StarredMessages.ids(context))
         val entry = trashed().single()
@@ -137,7 +137,7 @@ class TrashTest {
     @Test
     fun tappingAConversationShowsItsMessagesAndHoldingSelectsIt() {
         repeat(40) { insert("Message $it", 1_764_400_000_000 + it * 60_000) }
-        Trash.moveConversations(context, listOf(Telephony.Threads.getOrCreateThreadId(context, setOf(ADDRESS))))
+        Trash.moveConversations(context, listOf(listOf(Telephony.Threads.getOrCreateThreadId(context, setOf(ADDRESS)))))
         ActivityScenario.launch(TrashActivity::class.java).use {
             val tag = TrashTestTags.entry(trashed().single().id)
             waitFor(tag)

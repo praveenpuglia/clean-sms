@@ -23,13 +23,16 @@ app/src/main/java/com/praveenpuglia/cleansms/
 ├── InboxViewModel.kt            # Inbox state + SMS provider work (survives rotation)
 ├── AppSettings.kt               # User preferences (SharedPreferences)
 ├── Trash.kt / TrashActivity.kt # Deleted messages, kept 30 days in a local database (never backed up)
+├── SenderRules.kt / BlockedActivity.kt # Pin, mute, block: whole business while grouped, exact sender ID otherwise
+├── MarkedUnread.kt             # Messages marked unread by hand: shown unread, but not counted as new
+├── SenderGroups.kt             # One conversation per business and category (display only; Settings > Inbox)
 ├── SmsSender.kt                 # Single send path (multipart + Sent box record)
 ├── ContactDirectory.kt          # Contact matching/index for SMS addresses
 ├── SimSlots.kt                  # SIM list and subscription → slot mapping
 ├── SenderBrands.kt              # Bundled brand logos for DLT sender headers
 ├── ThreadDetailActivity.kt      # Conversation view
 ├── NewMessageActivity.kt        # New message creation
-├── SettingsActivity.kt          # App settings
+├── SettingsActivity.kt          # App settings: a list of sections, each opening its own screen (SettingsSection)
 ├── ui/                           # Compose screens, shared UI, and theme
 ├── CategoryClassifier.kt        # Message categorization engine (TRAI headers)
 ├── SmsDeliverReceiver.kt        # Incoming SMS handling & notifications
@@ -268,6 +271,9 @@ See [RELEASE_GUIDE.md](RELEASE_GUIDE.md) for detailed instructions.
 
 ### Adding an experimental feature
 Add an entry to `ExperimentalFeature.kt` (Settings > Experimental lists every entry with a switch) and check `AppSettings.isFeatureEnabled` wherever the feature appears.
+
+### Settings descriptions
+At most two lines. Longer explanations go in `SettingsSwitchRow`'s `info`, shown behind a filled ?.
 
 ### Adding a sender logo
 1. Find the brand's exact registered company name(s) in `data/dlt/jio-headers.csv` (case-sensitive; never match on header text, look-alikes exist).

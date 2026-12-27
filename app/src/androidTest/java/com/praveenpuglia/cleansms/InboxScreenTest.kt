@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -180,7 +181,7 @@ class InboxScreenTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(MainInboxTestTags.tab(2)).assertIsSelected()
         composeRule.onNodeWithTag(MainInboxTestTags.thread(10)).assertIsDisplayed()
-        composeRule.onNodeWithText("2").assertIsDisplayed()
+        composeRule.onNodeWithTag(MainInboxTestTags.unreadBadge(10), useUnmergedTree = true).assertIsDisplayed()
         // M3 badge: one digit is a circle, two digits stretch into a pill.
         composeRule.onNodeWithTag(MainInboxTestTags.unreadBadge(10), useUnmergedTree = true).getBoundsInRoot().let {
             assertEquals((it.right - it.left).value, (it.bottom - it.top).value, 0.5f)
@@ -199,6 +200,48 @@ class InboxScreenTest {
         composeRule.onNodeWithTag(MainInboxTestTags.MORE).performClick()
         composeRule.onNodeWithTag(MainInboxTestTags.STATS).performClick()
         composeRule.runOnIdle { assertTrue(openedStats) }
+    }
+
+    @Test
+    fun tabsCountTheirConversationsAndOnlyUnreadOnesWhenFiltered() {
+        fun thread(id: Long, unread: Int = 0) = ThreadItem(id, "+91980000$id", id, "Hi", category = MessageCategory.PERSONAL, unreadCount = unread)
+        fun starred(id: Long, unread: Boolean) = SearchResultItem(id, id, "VM-BANK-T", null, "Hi", id, null, null, MessageCategory.TRANSACTIONAL, isUnread = unread)
+        var threads by mutableStateOf((1L..3L).map { thread(it) } + thread(4, unread = 5))
+        var unreadOnly by mutableStateOf(false)
+        composeRule.setContent {
+            CleanSmsTheme {
+                InboxScreen(
+                    pages = listOf(InboxPage.All, otpPage, personalPage, transactionsPage, InboxPage.Starred),
+                    selectedPageIndex = 0, scrollToTopRequest = 0,
+                    allThreads = threads, allItems = emptyList(),
+                    otpMessages = listOf(
+                        OtpMessageItem(20, 20, "VK-GOOGLE-T", "OTP 892341", 2, "892341", isRead = false),
+                        OtpMessageItem(21, 20, "VK-GOOGLE-T", "OTP 892342", 1, "892342"),
+                    ),
+                    starredItems = listOf(starred(30, true), starred(31, false), starred(32, false)),
+                    searchResults = emptyList(), searchMode = false, searchQuery = "", unreadOnly = unreadOnly,
+                    selectionMode = false, selectedThreadIds = emptySet(), selectedMessageIds = emptySet(),
+                    promoMuted = false, permissionRequired = false, showDeleteDialog = false,
+                    onPageSelected = {}, onSearchModeChange = {}, onSearchQueryChange = {}, onUnreadOnlyChange = {},
+                    onOpenStats = {}, onOpenSettings = {}, onNewMessage = {}, onThreadClick = {}, onThreadAvatarClick = {},
+                    onThreadLongClick = {}, onOtpClick = {}, onOtpAvatarClick = {}, onOtpLongClick = {}, onCopyOtp = {},
+                    onMessageClick = {}, onSelectAll = {}, onMarkAsRead = {}, onDeleteRequest = {}, onDeleteConfirm = {},
+                    onDeleteDismiss = {},
+                )
+            }
+        }
+        // null: an empty tab shows no number
+        fun assertCounts(vararg counts: String?) = counts.forEachIndexed { index, count ->
+            val node = composeRule.onNodeWithTag(MainInboxTestTags.tabCount(index), useUnmergedTree = true)
+            if (count == null) node.assertDoesNotExist() else node.assertTextEquals(count)
+        }
+
+        assertCounts("4", "2", "4", null, "3")
+        unreadOnly = true
+        assertCounts("1", "1", "1", null, "1")
+        unreadOnly = false
+        threads = (1L..1000L).map { thread(it) }
+        assertCounts("999+", "2", "999+", null, "3")
     }
 
     private val otpPage = InboxPage.Otp
