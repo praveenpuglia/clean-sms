@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -31,6 +32,7 @@ class SmsDeliveryTest {
     @After
     fun cleanUp() {
         AppSettings.setPromoNotificationsEnabled(context, true)
+        SenderRule.entries.forEach { SenderRules.set(context, it, ADDRESSES, on = false) }
         notifications.cancelAll()
         ADDRESSES.forEach { address ->
             context.contentResolver.delete(Telephony.Sms.CONTENT_URI, "${Telephony.Sms.ADDRESS} = ?", arrayOf(address))
@@ -69,6 +71,30 @@ class SmsDeliveryTest {
     }
 
     @Test
+    fun mutedSendersNotifyOnlyForOtps() {
+        SenderRules.set(context, SenderRule.MUTED, listOf(PROMO_SENDER), on = true)
+
+        SmsDeliverReceiver.deliver(context, PROMO_SENDER, "Flat 50% off this weekend only")
+        assertEquals(0, storedReadFlag(PROMO_SENDER, "Flat 50% off this weekend only"))
+        assertNull(postedFor(PROMO_SENDER))
+
+        SmsDeliverReceiver.deliver(context, PROMO_SENDER, "Your OTP is 771204 for checkout")
+        assertNotNull(postedFor(PROMO_SENDER))
+    }
+
+    @Test
+    fun blockingASenderIdNeverNotifiesForItButItsVariantsStillDo() {
+        SenderRules.set(context, SenderRule.BLOCKED, listOf(PROMO_SENDER), on = true)
+
+        SmsDeliverReceiver.deliver(context, PROMO_SENDER, "Your OTP is 771204 for checkout")
+        assertEquals("still stored", 0, storedReadFlag(PROMO_SENDER, "Your OTP is 771204 for checkout"))
+        assertNull(postedFor(PROMO_SENDER))
+
+        SmsDeliverReceiver.deliver(context, ALERT_SENDER, "Your order is out for delivery")
+        assertNotNull("only the chosen sender ID is blocked", postedFor(ALERT_SENDER))
+    }
+
+    @Test
     fun notificationsNeverCarryBrandLogos() {
         AppSettings.setShowSenderLogos(context, true)
         SmsDeliverReceiver.deliver(context, BRAND_SENDER, "Your OTP is 517403 for checkout. Do not share it.")
@@ -98,6 +124,36 @@ class SmsDeliveryTest {
             assertNull("$address notification still shown", notifications.activeNotifications.firstOrNull { it.id == address.hashCode() })
         }
     }
+
+    @Test
+    fun deleteOnEveryNotificationMovesOnlyTheMessageItShowsToTrash() {
+        val otp = "Your OTP is 482913. Do not share it."
+        val promo = "Flat 50% off this weekend only"
+        SmsDeliverReceiver.deliver(context, PERSONAL_SENDER, "Are you coming?")
+        val olderDelete = deleteAction(PERSONAL_SENDER)
+        SmsDeliverReceiver.deliver(context, PERSONAL_SENDER, "See you at 7")
+        SmsDeliverReceiver.deliver(context, OTP_SENDER, otp)
+        SmsDeliverReceiver.deliver(context, PROMO_SENDER, promo)
+        assertNotEquals("each message needs its own action", olderDelete, deleteAction(PERSONAL_SENDER))
+
+        try {
+            listOf(PERSONAL_SENDER to "See you at 7", OTP_SENDER to otp, PROMO_SENDER to promo).forEach { (address, body) ->
+                deleteAction(address).send()
+
+                assertTrue("$address notification still shown", dismissed(address))
+                assertNull("$address message still there", storedReadFlag(address, body))
+                assertEquals(listOf(body), trashed(address).map { it.snippet })
+            }
+            assertEquals("the earlier message stays, unread", 0, storedReadFlag(PERSONAL_SENDER, "Are you coming?"))
+        } finally {
+            Trash.deleteForever(context, ADDRESSES.flatMap(::trashed).map { it.id })
+        }
+    }
+
+    private fun trashed(address: String) = Trash.entries(context).filter { it.address == address }
+
+    private fun deleteAction(address: String): android.app.PendingIntent =
+        postedFor(address)!!.notification.actions.orEmpty().single { it.title == context.getString(R.string.thread_delete) }.actionIntent
 
     @Test
     fun copyingTheOtpFromItsNotificationMarksTheThreadReadAndDismissesIt() {
@@ -171,7 +227,8 @@ class SmsDeliveryTest {
         const val OTP_SENDER = "+15550100001"
         const val PERSONAL_SENDER = "+15550100002"
         const val PROMO_SENDER = "VM-TSTSAL-P"
+        const val ALERT_SENDER = "VM-TSTSAL-S"
         const val BRAND_SENDER = "VK-YESBNK-T"
-        val ADDRESSES = listOf(OTP_SENDER, PERSONAL_SENDER, PROMO_SENDER, BRAND_SENDER)
+        val ADDRESSES = listOf(OTP_SENDER, PERSONAL_SENDER, PROMO_SENDER, ALERT_SENDER, BRAND_SENDER)
     }
 }

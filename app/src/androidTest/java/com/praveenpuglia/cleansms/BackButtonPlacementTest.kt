@@ -45,7 +45,13 @@ class BackButtonPlacementTest {
     fun settings() = assertBackAtKeyline(Intent(context, SettingsActivity::class.java))
 
     @Test
+    fun settingsSection() = assertBackAtKeyline(SettingsActivity.intent(context, SettingsSection.BACKUP))
+
+    @Test
     fun stats() = assertBackAtKeyline(Intent(context, StatsActivity::class.java))
+
+    @Test
+    fun blocked() = assertBackAtKeyline(Intent(context, BlockedActivity::class.java))
 
     @Test
     fun newMessage() = assertBackAtKeyline(Intent(context, NewMessageActivity::class.java))

@@ -37,6 +37,8 @@ import com.praveenpuglia.cleansms.ui.thread.ThreadDetailScreen
 
 class ThreadDetailActivity : AppCompatActivity() {
     private var threadId = -1L
+    /** More than [threadId] only while a business's sender IDs are grouped. */
+    private var threadIds = emptySet<Long>()
     private var messages by mutableStateOf<List<Message>>(emptyList())
     private var messageText by mutableStateOf("")
     private var contactName by mutableStateOf<String?>(null)
@@ -52,6 +54,7 @@ class ThreadDetailActivity : AppCompatActivity() {
     private var loadJob: Job? = null
 
     private var starredIds by mutableStateOf<Set<Long>>(emptySet())
+    private var senderRules by mutableStateOf<Set<SenderRule>>(emptySet())
     private var availableSims by mutableStateOf<List<SubscriptionInfo>>(emptyList())
     private var selectedSimIndex by mutableIntStateOf(0)
     private val simSlots by lazy { SimSlots.resolver(this) }
@@ -79,6 +82,7 @@ class ThreadDetailActivity : AppCompatActivity() {
             return
         }
 
+        threadIds = setOf(threadId)
         contactName = intent.getStringExtra(EXTRA_CONTACT_NAME)
         contactAddress = intent.getStringExtra(EXTRA_CONTACT_ADDRESS)
         contactPhotoUri = intent.getStringExtra(EXTRA_CONTACT_PHOTO_URI)
@@ -91,12 +95,14 @@ class ThreadDetailActivity : AppCompatActivity() {
 
         setupSimSelector()
         starredIds = StarredMessages.ids(this)
+        senderRules = contactAddress?.let { SenderRules.of(this, it) }.orEmpty()
+        val groupName = contactAddress?.takeIf { SenderGroups.enabled(this) }?.let(SenderBrands::headerOf)
         setContent {
             CleanSmsTheme {
                 WithBackgroundAccessBanner {
                     ThreadDetailScreen(
                         contactName = contactName,
-                        contactAddress = contactAddress,
+                        contactAddress = groupName ?: contactAddress,
                         contactPhotoUri = contactPhotoUri,
                         category = messageCategory,
                         messages = messages,
@@ -129,6 +135,8 @@ class ThreadDetailActivity : AppCompatActivity() {
                         onDelete = ::deleteMessages,
                         onForward = { startActivity(NewMessageActivity.forwardIntent(this, it.body)) },
                         onCopy = ::copyMessages,
+                        senderRules = senderRules,
+                        onSenderRule = ::setSenderRule,
                     )
                 }
             }
@@ -208,6 +216,15 @@ class ThreadDetailActivity : AppCompatActivity() {
         }
     }
 
+    private fun setSenderRule(rule: SenderRule, on: Boolean) {
+        val address = contactAddress ?: return
+        val senders = messages.filter { it.type == Telephony.Sms.MESSAGE_TYPE_INBOX && it.address.isNotBlank() }.map { it.address } + address
+        SenderRules.set(this, rule, senders.distinct(), on)
+        senderRules = SenderRules.of(this, address)
+        Toast.makeText(this, rule.confirmation(on), Toast.LENGTH_SHORT).show()
+        if (rule == SenderRule.BLOCKED && on) finish() // the conversation has left the inbox
+    }
+
     private fun openDialer() {
         contactAddress?.let {
             startActivity(Intent(Intent.ACTION_DIAL, "tel:$it".toUri()))
@@ -247,7 +264,7 @@ class ThreadDetailActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val deleted = withContext(Dispatchers.IO) {
                 // All of them is the conversation: one entry in the trash, restored in one go
-                if (toDelete.size > 1 && toDelete.size == messages.size) Trash.moveConversations(this@ThreadDetailActivity, listOf(threadId))
+                if (toDelete.size > 1 && toDelete.size == messages.size) Trash.moveConversations(this@ThreadDetailActivity, listOf(threadIds))
                 else Trash.moveMessages(this@ThreadDetailActivity, toDelete.map { it.id })
             }
             Toast.makeText(
@@ -295,9 +312,11 @@ class ThreadDetailActivity : AppCompatActivity() {
     private fun loadMessages() {
         loadJob?.cancel() // newest load wins
         loadJob = lifecycleScope.launch {
-            val loaded = withContext(Dispatchers.IO) {
-                queryMessagesForThread(threadId).also { MarkReadReceiver.markThreadRead(this@ThreadDetailActivity, threadId) }
+            val (ids, loaded) = withContext(Dispatchers.IO) {
+                val ids = SenderGroups.threadIds(this@ThreadDetailActivity, threadId, contactAddress)
+                ids to queryMessages(ids).also { ids.forEach { MarkReadReceiver.markThreadRead(this@ThreadDetailActivity, it) } }
             }
+            threadIds = ids
             // The provider drops a thread with its last SMS. If this thread just lost its last one
             // (deleted here, or elsewhere while open), there's nothing left to show.
             if (loaded.isEmpty() && messages.isNotEmpty()) {
@@ -317,13 +336,13 @@ class ThreadDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun queryMessagesForThread(id: Long): List<Message> {
+    private fun queryMessages(threadIds: Set<Long>): List<Message> {
         val messages = mutableListOf<Message>()
         contentResolver.query(
             "content://sms".toUri(),
             arrayOf("_id", "thread_id", "address", "body", "date", "type", "sub_id", "status"),
-            "thread_id = ?",
-            arrayOf(id.toString()),
+            "thread_id IN (${threadIds.joinToString(",")})",
+            null,
             "date ASC",
         )?.use { cursor ->
             val messageId = cursor.getColumnIndex("_id")

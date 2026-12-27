@@ -1,5 +1,8 @@
 package com.praveenpuglia.cleansms.ui.inbox
 
+import com.praveenpuglia.cleansms.ui.SenderRuleIcons
+import com.praveenpuglia.cleansms.ui.SenderMenu
+import com.praveenpuglia.cleansms.SenderRule
 import androidx.compose.material3.BadgedBox
 import com.praveenpuglia.cleansms.WhatsNew
 import com.praveenpuglia.cleansms.ui.NewDot
@@ -65,7 +68,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -158,7 +160,7 @@ import com.praveenpuglia.cleansms.Trash
 import com.praveenpuglia.cleansms.ui.ContactAvatar
 import com.praveenpuglia.cleansms.ui.SimIndicator
 import java.time.LocalDate
-import java.time.Month
+import androidx.compose.ui.geometry.Offset
 import java.util.Calendar
 import java.util.Locale
 
@@ -201,18 +203,22 @@ object MainInboxTestTags {
     const val MORE = "main_more"
     const val STATS = "main_stats"
     const val TRASH = "main_trash"
+    const val BLOCKED = "main_blocked"
+    const val GROUP_NOTICE = "main_group_notice"
     const val EMPTY = "main_empty"
     const val UNREAD_CHIP = "main_unread_chip"
     const val FAB = "main_fab"
     const val DELETE_DIALOG = "main_delete_dialog"
     fun tab(index: Int) = "main_tab_$index"
     fun tabUnread(index: Int) = "main_tab_unread_$index"
+    fun tabCount(index: Int) = "main_tab_count_$index"
     const val TAB_REORDER_HINT = "main_tab_reorder_hint"
     fun thread(id: Long) = "main_thread_$id"
     fun unreadBadge(threadId: Long) = "main_unread_badge_$threadId"
     fun otp(id: Long) = "main_otp_$id"
     fun otpCode(id: Long) = "main_otp_code_$id"
     fun message(id: Long) = "main_message_$id"
+    fun threadUnread(id: Long) = "main_thread_unread_$id"
     fun messageUnread(id: Long) = "main_message_unread_$id"
 }
 
@@ -258,8 +264,17 @@ fun InboxScreen(
     onReorderPages: (List<InboxPage>) -> Unit = {},
     allSelected: Boolean = false,
     onExitSelection: () -> Unit = {},
+    onMessageLongClick: (SearchResultItem) -> Unit = {},
+    selectionHasUnread: Boolean = true,
+    onMarkAsUnread: () -> Unit = {},
     onOpenTrash: () -> Unit = {},
+    onOpenBlocked: () -> Unit = {},
+    selectedSenderRules: Set<SenderRule> = emptySet(),
+    onSenderRule: (SenderRule, Boolean) -> Unit = { _, _ -> },
     loaded: Boolean = true,
+    showGroupNotice: Boolean = false,
+    onGroupNoticeSeen: () -> Unit = {},
+    onOpenInboxSettings: () -> Unit = {},
     showTabReorderHint: Boolean = false,
     onTabReorderHintSeen: () -> Unit = {},
 ) {
@@ -283,6 +298,13 @@ fun InboxScreen(
         )
     }
 
+    // Messages don't carry their sender's rules; their conversation does
+    val rules = remember(allThreads) { allThreads.filter { it.rules.isNotEmpty() }.flatMap { thread -> thread.threadIds.map { it to thread.rules } }.toMap() }
+    val newYear = remember { newYearAround(LocalDate.now()) }
+    // Only once there's a merged conversation to explain, and one tip at a time
+    val groupNotice = showGroupNotice && !searchMode && !permissionRequired && remember(allThreads) { allThreads.any { it.threadIds.size > 1 } }
+    var rocketFrom by remember { mutableStateOf<Offset?>(null) } // while the New Year show runs
+
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             if (searchMode) {
@@ -297,11 +319,12 @@ fun InboxScreen(
                     selectedPageIndex = selectedPageIndex,
                     allThreads = allThreads,
                     otpMessages = otpMessages,
+                    starredItems = starredItems,
                     unreadOnly = unreadOnly,
                     selectionMode = selectionMode,
                     selectionCount = selectedThreadIds.size + selectedMessageIds.size,
                     promoMuted = promoMuted,
-                    showTabReorderHint = showTabReorderHint,
+                    showTabReorderHint = showTabReorderHint && loaded && !groupNotice,
                     onPageSelected = onPageSelected,
                     onReorderPages = onReorderPages,
                     onTabReorderHintSeen = onTabReorderHintSeen,
@@ -309,8 +332,22 @@ fun InboxScreen(
                     onUnreadOnlyChange = onUnreadOnlyChange,
                     onOpenStats = onOpenStats,
                     onOpenTrash = onOpenTrash,
+                    onOpenBlocked = onOpenBlocked,
                     onOpenSettings = onOpenSettings,
                     onExitSelection = onExitSelection,
+                    title = {
+                        MessagesTitle(firework = newYear != null, flying = rocketFrom != null, onLaunch = { rocketFrom = it })
+                    },
+                )
+            }
+
+            AnimatedVisibility(groupNotice && !selectionMode) {
+                GroupNotice(
+                    onSettings = {
+                        onGroupNoticeSeen()
+                        onOpenInboxSettings()
+                    },
+                    onDismiss = onGroupNoticeSeen,
                 )
             }
 
@@ -321,7 +358,7 @@ fun InboxScreen(
                     style = MaterialTheme.typography.bodyLarge,
                 )
             } else if (searchMode) {
-                MessageList(searchResults, searchQuery, onMessageClick, Modifier.weight(1f).testTag(MainInboxTestTags.SEARCH_RESULTS))
+                MessageList(searchResults, searchQuery, onMessageClick, Modifier.weight(1f).testTag(MainInboxTestTags.SEARCH_RESULTS), rules)
             } else {
                 InboxPager(
                     pages = pages,
@@ -331,6 +368,7 @@ fun InboxScreen(
                     otpMessages = otpMessages,
                     allItems = allItems,
                     starredItems = starredItems,
+                    rules = rules,
                     unreadOnly = unreadOnly,
                     loaded = loaded,
                     selectionMode = selectionMode,
@@ -345,6 +383,7 @@ fun InboxScreen(
                     onOtpLongClick = onOtpLongClick,
                     onCopyOtp = onCopyOtp,
                     onMessageClick = onMessageClick,
+                    onMessageLongClick = onMessageLongClick,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -373,15 +412,20 @@ fun InboxScreen(
                     onSelectAll = onSelectAll,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
-                    IconButton(onClick = onMarkAsRead, enabled = hasSelection, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(R.drawable.ic_mark_read), contentDescription = stringResource(R.string.mark_selected_read_content_description))
+                    IconButton(onClick = if (selectionHasUnread) onMarkAsRead else onMarkAsUnread, enabled = hasSelection, shapes = IconButtonDefaults.shapes()) {
+                        Icon(
+                            painterResource(if (selectionHasUnread) R.drawable.ic_mark_read else R.drawable.ic_mark_unread),
+                            contentDescription = stringResource(if (selectionHasUnread) R.string.mark_selected_read_content_description else R.string.mark_selected_unread_content_description),
+                        )
                     }
                     IconButton(onClick = onDeleteRequest, enabled = hasSelection, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete_selected_content_description))
                     }
+                    SenderMenu(selectedSenderRules, onSenderRule, enabled = hasSelection)
                 }
             }
         }
+        rocketFrom?.let { from -> if (newYear != null) NewYearShow(newYear, from, onEnd = { rocketFrom = null }) }
     }
 }
 
@@ -436,6 +480,7 @@ private fun InboxHeader(
     selectedPageIndex: Int,
     allThreads: List<ThreadItem>,
     otpMessages: List<OtpMessageItem>,
+    starredItems: List<SearchResultItem>,
     unreadOnly: Boolean,
     selectionMode: Boolean,
     selectionCount: Int,
@@ -448,8 +493,10 @@ private fun InboxHeader(
     onUnreadOnlyChange: (Boolean) -> Unit,
     onOpenStats: () -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenBlocked: () -> Unit,
     onOpenSettings: () -> Unit,
     onExitSelection: () -> Unit,
+    title: @Composable () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     Surface(modifier = Modifier.testTag(MainInboxTestTags.HEADER)) {
@@ -462,7 +509,7 @@ private fun InboxHeader(
                 SelectionHeader(
                     selectionCount = if (selectionMode) selectionCount else 0,
                     onExitSelection = onExitSelection,
-                    title = { MessagesTitle() },
+                    title = title,
                 ) {
                     IconButton(onClick = onSearch, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag(MainInboxTestTags.SEARCH)) {
                         Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.main_search))
@@ -476,6 +523,7 @@ private fun InboxHeader(
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.main_unread_only)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_mark_unread), contentDescription = null) },
                                 onClick = {
                                     menuExpanded = false
                                     onUnreadOnlyChange(!unreadOnly)
@@ -486,6 +534,7 @@ private fun InboxHeader(
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.stats_title)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_bar_chart), contentDescription = null) },
                                 onClick = {
                                     menuExpanded = false
                                     onOpenStats()
@@ -494,6 +543,7 @@ private fun InboxHeader(
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.trash_title)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
                                 onClick = {
                                     menuExpanded = false
                                     onOpenTrash()
@@ -501,7 +551,17 @@ private fun InboxHeader(
                                 modifier = Modifier.testTag(MainInboxTestTags.TRASH),
                             )
                             DropdownMenuItem(
+                                text = { Text(stringResource(R.string.blocked_title)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_block), contentDescription = null) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenBlocked()
+                                },
+                                modifier = Modifier.testTag(MainInboxTestTags.BLOCKED),
+                            )
+                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.settings_title)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_settings), contentDescription = null) },
                                 onClick = {
                                     menuExpanded = false
                                     onOpenSettings()
@@ -522,12 +582,31 @@ private fun InboxHeader(
                 )
             }
             TabReorderHint(show = showTabReorderHint && !selectionMode, onSeen = onTabReorderHintSeen) {
-                InboxTabs(pages, selectedPageIndex, allThreads, otpMessages, promoMuted, onPageSelected) { newOrder ->
+                InboxTabs(pages, selectedPageIndex, allThreads, otpMessages, starredItems, unreadOnly, promoMuted, onPageSelected) { newOrder ->
                     onReorderPages(newOrder)
                     onTabReorderHintSeen()
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+}
+
+/** Shown once after the update that started grouping conversations by sender. */
+@Composable
+private fun GroupNotice(onSettings: () -> Unit, onDismiss: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp).testTag(MainInboxTestTags.GROUP_NOTICE),
+    ) {
+        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)) {
+            Text(stringResource(R.string.group_notice_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.group_notice_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp, end = 8.dp))
+            Row(Modifier.align(Alignment.End)) {
+                TextButton(onClick = onSettings) { Text(stringResource(R.string.group_notice_settings)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.tab_reorder_hint_ok)) }
+            }
         }
     }
 }
@@ -579,6 +658,8 @@ private fun InboxTabs(
     selectedPageIndex: Int,
     threads: List<ThreadItem>,
     otpMessages: List<OtpMessageItem>,
+    starredItems: List<SearchResultItem>,
+    unreadOnly: Boolean,
     promoMuted: Boolean,
     onPageSelected: (Int) -> Unit,
     onReorder: (List<InboxPage>) -> Unit,
@@ -702,6 +783,13 @@ private fun InboxTabs(
                     InboxPage.Otp -> otpMessages.any(OtpMessageItem::isUnread)
                     InboxPage.Starred -> false
                     is InboxPage.CategoryPage -> threads.any { it.category == page.category && it.hasUnread }
+                }
+                // Conversations, or messages on the tabs that list single messages; only unread ones while filtered
+                val count = when (page) {
+                    InboxPage.All -> threads.count { !unreadOnly || it.hasUnread }
+                    InboxPage.Otp -> otpMessages.count { !unreadOnly || it.isUnread }
+                    InboxPage.Starred -> starredItems.count { !unreadOnly || it.isUnread }
+                    is InboxPage.CategoryPage -> threads.count { it.category == page.category && (!unreadOnly || it.hasUnread) }
                 }
                 fun onDrag(amount: Float) {
                     dragOffset += amount
@@ -833,6 +921,14 @@ private fun InboxTabs(
                                     Text(pageLabel(page), modifier = Modifier.padding(end = 8.dp))
                                     if (unread) Box(Modifier.align(Alignment.TopEnd).offset(y = (-2).dp).size(6.dp).background(MaterialTheme.colorScheme.error, CircleShape).testTag(MainInboxTestTags.tabUnread(index)))
                                 }
+                                if (count > 0) {
+                                    Text(
+                                        if (count > 999) stringResource(R.string.tab_count_max) else count.toString(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.testTag(MainInboxTestTags.tabCount(index)),
+                                    )
+                                }
                             }
                         },
                     )
@@ -867,6 +963,7 @@ private fun InboxPager(
     otpMessages: List<OtpMessageItem>,
     allItems: List<SearchResultItem>,
     starredItems: List<SearchResultItem>,
+    rules: Map<Long, Set<SenderRule>>,
     unreadOnly: Boolean,
     loaded: Boolean,
     selectionMode: Boolean,
@@ -881,6 +978,7 @@ private fun InboxPager(
     onOtpLongClick: (OtpMessageItem) -> Unit,
     onCopyOtp: (String) -> Unit,
     onMessageClick: (SearchResultItem) -> Unit,
+    onMessageLongClick: (SearchResultItem) -> Unit,
     modifier: Modifier,
 ) {
     val pagerState = rememberPagerState(initialPage = selectedPageIndex, pageCount = { pages.size })
@@ -914,8 +1012,8 @@ private fun InboxPager(
             // Until the first load finishes there's nothing to say yet
             if (loaded) EmptyPage(page, unreadOnly)
         } else when (page) {
-            InboxPage.All -> MessageList(allItems, "", onMessageClick, Modifier.fillMaxSize(), state)
-            InboxPage.Starred -> MessageList(pageStarred, "", onMessageClick, Modifier.fillMaxSize(), state)
+            InboxPage.All -> MessageList(allItems, "", onMessageClick, Modifier.fillMaxSize(), rules, state, selectedMessageIds, onMessageLongClick)
+            InboxPage.Starred -> MessageList(pageStarred, "", onMessageClick, Modifier.fillMaxSize(), rules, state, selectedMessageIds, onMessageLongClick)
             InboxPage.Otp -> OtpList(
                 pageOtps,
                 selectionMode,
@@ -925,6 +1023,7 @@ private fun InboxPager(
                 onOtpLongClick,
                 onCopyOtp,
                 state,
+                rules,
             )
             is InboxPage.CategoryPage -> ThreadList(
                 pageThreads,
@@ -995,7 +1094,7 @@ private fun ThreadRow(
                 .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 22.dp).testTag(MainInboxTestTags.thread(item.threadId)),
         ) {
             InboxAvatar(
-                label = item.contactName ?: item.nameOrAddress,
+                label = item.displayName,
                 photoUri = item.contactPhotoUri,
                 unread = item.hasUnread,
                 selected = selected,
@@ -1003,19 +1102,20 @@ private fun ThreadRow(
                 enabled = selectionMode || item.hasSavedContact || item.category == MessageCategory.PERSONAL,
                 onClick = { onAvatarClick(item) },
                 onLongClick = { onLongClick(item) },
+                unreadModifier = Modifier.testTag(MainInboxTestTags.threadUnread(item.threadId)),
             )
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Name shrinks (ellipsis) before the badge does, so the count stays visible.
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            item.contactName ?: item.nameOrAddress,
+                            item.displayName,
                             style = if (item.hasUnread) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
-                        if (item.hasUnread) {
+                        if (item.unreadCount > 0) {
                             // M3 badge: a circle for one digit, growing into a pill for more.
                             Badge(
                                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -1025,6 +1125,7 @@ private fun ThreadRow(
                                 Text(item.unreadCount.toString(), style = MaterialTheme.typography.labelSmallEmphasized)
                             }
                         }
+                        SenderRuleIcons(item.rules)
                     }
                     Text(formatInboxDate(item.date), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 8.dp))
                 }
@@ -1052,6 +1153,7 @@ private fun OtpList(
     onLongClick: (OtpMessageItem) -> Unit,
     onCopyOtp: (String) -> Unit,
     state: LazyListState,
+    rules: Map<Long, Set<SenderRule>>,
 ) {
     FollowNewItemsAtTop(state, items.firstOrNull()?.messageId)
     LazyColumn(state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
@@ -1075,13 +1177,16 @@ private fun OtpList(
                     )
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                item.contactName ?: item.address,
-                                style = if (item.isUnread) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
+                            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    item.contactName ?: item.address,
+                                    style = if (item.isUnread) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                SenderRuleIcons(rules[item.threadId].orEmpty())
+                            }
                             Text(formatInboxDate(item.date), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 8.dp))
                             if (item.simSlot != null || item.subscriptionId != null) {
                                 SimIndicator(item.simSlot, Modifier.padding(start = 4.dp))
@@ -1121,76 +1226,82 @@ private fun OtpList(
     }
 }
 
+/** [onLongClick] is null where there's no selecting: in search. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageList(
     items: List<SearchResultItem>,
     query: String,
     onClick: (SearchResultItem) -> Unit,
     modifier: Modifier,
+    rules: Map<Long, Set<SenderRule>>,
     state: LazyListState = rememberLazyListState(),
+    selectedIds: Set<Long> = emptySet(),
+    onLongClick: ((SearchResultItem) -> Unit)? = null,
 ) {
     FollowNewItemsAtTop(state, items.firstOrNull()?.messageId)
     LazyColumn(state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp), modifier = modifier.padding(horizontal = 8.dp)) {
         itemsIndexed(items, key = { _, item -> item.messageId }) { _, item ->
-            Row(
-                modifier = Modifier.animateItem().fillMaxWidth().clip(MaterialTheme.shapes.large).clickable { onClick(item) }.padding(12.dp).testTag(MainInboxTestTags.message(item.messageId)),
-            ) {
-                SearchAvatar(item)
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            item.senderDisplay ?: item.sender,
-                            style = if (item.isUnread) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.bodyLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(formatInboxDate(item.date), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 8.dp))
-                        if (item.simSlot != null || item.subscriptionId != null) {
-                            SimIndicator(item.simSlot, Modifier.padding(start = 4.dp))
-                        }
-                    }
-                    Text(
-                        highlightedText(item.body, query, MaterialTheme.colorScheme.primaryContainer),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+            val selected = item.messageId in selectedIds
+            SelectableRowSurface(selected, Modifier.animateItem()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { onClick(item) }, onLongClick = onLongClick?.let { { it(item) } })
+                        .padding(12.dp).testTag(MainInboxTestTags.message(item.messageId)),
+                ) {
+                    InboxAvatar(
+                        label = item.senderDisplay ?: item.sender,
+                        photoUri = item.contactPhotoUri,
+                        unread = item.isUnread,
+                        selected = selected,
+                        spam = false,
+                        enabled = true,
+                        onClick = { onClick(item) },
+                        onLongClick = { onLongClick?.invoke(item) },
+                        unreadModifier = Modifier.testTag(MainInboxTestTags.messageUnread(item.messageId)),
                     )
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    item.senderDisplay ?: item.sender,
+                                    style = if (item.isUnread) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                SenderRuleIcons(rules[item.threadId].orEmpty())
+                            }
+                            Text(formatInboxDate(item.date), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 8.dp))
+                            if (item.simSlot != null || item.subscriptionId != null) {
+                                SimIndicator(item.simSlot, Modifier.padding(start = 4.dp))
+                            }
+                        }
+                        Text(
+                            highlightedText(item.body, query, MaterialTheme.colorScheme.primaryContainer),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** "Messages", with a hat on the M in December. */
+/** "Messages", and around New Year's Eve a firework to set off. */
 @Composable
-private fun MessagesTitle() {
-    val style = MaterialTheme.typography.headlineMediumEmphasized
-    val festive = remember { LocalDate.now().month == Month.DECEMBER }
-    var baseline by remember { mutableFloatStateOf(0f) }
-    Box(Modifier.padding(start = 8.dp)) {
-        Text(stringResource(R.string.header_messages), style = style, onTextLayout = { baseline = it.firstBaseline })
-        if (festive) {
-            // Sized by the title's font, so it still fits at large text sizes
-            val width = with(LocalDensity.current) { (style.fontSize * 0.72f).toDp() }
-            Image(
-                painterResource(R.drawable.santa_hat),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(width, width * HAT_ASPECT)
-                    .graphicsLayer {
-                        // Its brim rests on the top of the M: capitals are about 0.71 of the font size tall
-                        translationX = -size.width * 0.3f
-                        translationY = baseline - style.fontSize.toPx() * 0.66f - size.height
-                        rotationZ = -18f
-                    },
-            )
-        }
+private fun MessagesTitle(firework: Boolean, flying: Boolean, onLaunch: (Offset) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.header_messages),
+            style = MaterialTheme.typography.headlineMediumEmphasized,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+        if (firework) FireworkButton(flying, onLaunch)
     }
 }
-
-private const val HAT_ASPECT = 20f / 24f
 
 @Composable
 internal fun InboxAvatar(
@@ -1202,6 +1313,7 @@ internal fun InboxAvatar(
     enabled: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    unreadModifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val (background, foreground) = remember(label) { AvatarColorResolver.resolve(context, label) }
@@ -1225,7 +1337,7 @@ internal fun InboxAvatar(
                 .combinedClickable(onClick = { if (enabled) onClick() }, onLongClick = onLongClick)
                 .semantics { contentDescription = avatarDescription },
         )
-        if (unread) Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(10.dp).background(MaterialTheme.colorScheme.error, CircleShape))
+        if (unread) Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(10.dp).background(MaterialTheme.colorScheme.error, CircleShape).then(unreadModifier))
         if (spam) {
             Surface(
                 color = MaterialTheme.colorScheme.error,
@@ -1240,20 +1352,6 @@ internal fun InboxAvatar(
             }
         }
         SelectionCheck(selection, Modifier.align(Alignment.Center).size(48.dp))
-    }
-}
-
-@Composable
-private fun SearchAvatar(item: SearchResultItem) {
-    val label = item.senderDisplay ?: item.sender
-    val context = LocalContext.current
-    val (background, foreground) = remember(label) { AvatarColorResolver.resolve(context, label) }
-    Box(Modifier.padding(end = 12.dp).size(48.dp)) {
-        ContactAvatar(label, item.contactPhotoUri, 48.dp, Color(background), Color(foreground))
-        if (item.isUnread) Box(
-            Modifier.align(Alignment.TopEnd).padding(2.dp).size(10.dp).background(MaterialTheme.colorScheme.error, CircleShape)
-                .testTag(MainInboxTestTags.messageUnread(item.messageId)),
-        )
     }
 }
 

@@ -145,6 +145,22 @@ object AppSettings {
     }
 
     /** Whether the "press and hold a tab to move it" tip was shown. */
+    /** One conversation per business and category, see [SenderGroups]. */
+    fun getGroupSenders(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean("group_senders", true)
+
+    fun setGroupSenders(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit { putBoolean("group_senders", enabled) }
+    }
+
+    /** The one-time note, after an update, that conversations are now grouped by sender. */
+    fun getGroupSendersNoticeSeen(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean("group_senders_notice_seen", false)
+
+    fun setGroupSendersNoticeSeen(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit { putBoolean("group_senders_notice_seen", true) }
+    }
+
     fun getTabReorderHintSeen(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_TAB_REORDER_HINT_SEEN, false)
 

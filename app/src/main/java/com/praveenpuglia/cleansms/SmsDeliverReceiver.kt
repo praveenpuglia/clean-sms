@@ -69,7 +69,7 @@ class SmsDeliverReceiver : BroadcastReceiver() {
 
         /** Stores the message and notifies. Blocking: call off the main thread. */
         internal fun deliver(context: Context, address: String, body: String) {
-            try {
+            val messageId = try {
                 val values = ContentValues().apply {
                     put(Telephony.Sms.ADDRESS, address)
                     put(Telephony.Sms.BODY, body)
@@ -77,13 +77,16 @@ class SmsDeliverReceiver : BroadcastReceiver() {
                     put(Telephony.Sms.READ, 0)
                     put(Telephony.Sms.SEEN, 0)
                 }
-                context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
+                context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)?.lastPathSegment?.toLongOrNull()
             } catch (e: SecurityException) {
                 Log.e(TAG, "Failed inserting SMS: ${e.javaClass.simpleName}")
+                null
             } catch (e: SQLiteException) {
                 Log.e(TAG, "Failed inserting SMS: ${e.javaClass.simpleName}")
+                null
             } catch (e: IllegalArgumentException) {
                 Log.e(TAG, "Failed inserting SMS: ${e.javaClass.simpleName}")
+                null
             }
 
             val otpCode = CategoryClassifier.extractHighPrecisionOtp(body)
@@ -91,11 +94,17 @@ class SmsDeliverReceiver : BroadcastReceiver() {
             if (otpCode != null && AppSettings.getOtpAutoDeleteAfter(context).isPositive()) {
                 OtpCleanupReceiver.run(context)
             }
+            // Stored like any other, but only the Blocked screen shows it
+            val rules = SenderRules.of(context, address)
+            if (SenderRule.BLOCKED in rules) return
+            // OTPs always come through, as with muted promotions: the user is likely waiting for the code
+            if (SenderRule.MUTED in rules && otpCode == null) return
             val enriched = ContactDirectory.enrich(context, address)
             val threadId = findOrCreateThreadId(context, address)
             postNotification(
                 context = context,
                 threadId = threadId,
+                messageId = messageId,
                 address = address,
                 title = enriched?.name ?: address,
                 body = body,
@@ -111,6 +120,7 @@ class SmsDeliverReceiver : BroadcastReceiver() {
         private fun postNotification(
             context: Context,
             threadId: Long,
+            messageId: Long?, // null if it couldn't be stored
             address: String,
             title: String,
             body: String,
@@ -175,6 +185,17 @@ class SmsDeliverReceiver : BroadcastReceiver() {
                 context.getString(R.string.notification_mark_read),
                 PendingIntent.getBroadcast(context, notificationId, markReadIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
             )
+            if (messageId != null) {
+                val deleteIntent = Intent(context, DeleteMessageReceiver::class.java)
+                    .putExtra(DeleteMessageReceiver.EXTRA_MESSAGE_ID, messageId)
+                    .putExtra(MarkReadReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+                builder.addAction(
+                    R.drawable.ic_delete,
+                    context.getString(R.string.thread_delete),
+                    // One per message, not per sender: a tap can then never delete a newer message than the one shown
+                    PendingIntent.getBroadcast(context, messageId.toInt(), deleteIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
+                )
+            }
             loadBitmap(context, photoUri)?.let(builder::setLargeIcon)
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
             NotificationManagerCompat.from(context).notify(notificationId, builder.build())

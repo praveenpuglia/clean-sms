@@ -18,6 +18,7 @@ object WhatsNew {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         if (AppSettings.getWhatsNewSeen(context) == 0L && info.firstInstallTime == info.lastUpdateTime) {
             AppSettings.setWhatsNewSeen(context, info.longVersionCode)
+            AppSettings.setGroupSendersNoticeSeen(context) // never knew it ungrouped
         }
         unseen = AppSettings.getWhatsNewSeen(context) < info.longVersionCode
     }

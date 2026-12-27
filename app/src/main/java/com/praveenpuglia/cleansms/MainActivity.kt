@@ -87,6 +87,7 @@ class MainActivity : AppCompatActivity() {
     private var showOnboarding by mutableStateOf(true)
     private var promoMuted by mutableStateOf(false)
     private var showTabReorderHint by mutableStateOf(false)
+    private var showGroupNotice by mutableStateOf(false)
     private var highlightsEnabled by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -101,6 +102,7 @@ class MainActivity : AppCompatActivity() {
         highlightsEnabled = AppSettings.isFeatureEnabled(this, ExperimentalFeature.HIGHLIGHTS)
         AmountPrivacy.load(this) // Highlights' privacy mode, before the first frame so a hidden amount never flashes
         WhatsNew.load(this)
+        showGroupNotice = !AppSettings.getGroupSendersNoticeSeen(this)
         setContent {
             CleanSmsTheme {
                 if (showOnboarding) {
@@ -270,6 +272,9 @@ class MainActivity : AppCompatActivity() {
             onSearchQueryChange = inbox::updateSearchQuery,
             onUnreadOnlyChange = inbox::setUnreadFilter,
             onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
+            onOpenBlocked = { startActivity(Intent(this, BlockedActivity::class.java)) },
+            selectedSenderRules = inbox.selectedSenderRules,
+            onSenderRule = inbox::setRuleForSelection,
             onOpenTrash = { startActivity(Intent(this, TrashActivity::class.java)) },
             onOpenSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
             onNewMessage = { startActivity(Intent(this, NewMessageActivity::class.java)) },
@@ -278,17 +283,26 @@ class MainActivity : AppCompatActivity() {
             onThreadLongClick = inbox::startThreadSelection,
             onOtpClick = ::handleOtpClick,
             onOtpAvatarClick = ::handleOtpAvatarClick,
-            onOtpLongClick = inbox::startOtpSelection,
+            onOtpLongClick = { inbox.startMessageSelection(it.messageId) },
             onCopyOtp = ::copyOtp,
             onMessageClick = ::handleSearchResultClick,
+            onMessageLongClick = { inbox.startMessageSelection(it.messageId) },
             onSelectAll = inbox::toggleSelectAll,
             allSelected = inbox.allSelectedOnPage,
             onExitSelection = inbox::exitSelectionMode,
             onMarkAsRead = inbox::markSelectionAsRead,
+            selectionHasUnread = inbox.selectionHasUnread,
+            onMarkAsUnread = inbox::markSelectionAsUnread,
             onDeleteRequest = inbox::confirmDeleteSelection,
             onDeleteConfirm = inbox::performDeletion,
             onDeleteDismiss = { inbox.showDeleteDialog = false },
             onReorderPages = inbox::reorderPages,
+            showGroupNotice = showGroupNotice,
+            onGroupNoticeSeen = {
+                showGroupNotice = false
+                AppSettings.setGroupSendersNoticeSeen(this)
+            },
+            onOpenInboxSettings = { startActivity(SettingsActivity.intent(this, SettingsSection.INBOX)) },
             showTabReorderHint = showTabReorderHint,
             onTabReorderHintSeen = {
                 showTabReorderHint = false
@@ -327,7 +341,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openThreadDetailFromOtp(item: OtpMessageItem) {
-        val existingThread = inbox.allThreads.firstOrNull { it.threadId == item.threadId }
+        val existingThread = inbox.allThreads.firstOrNull { item.threadId in it.threadIds }
         val threadItem = if (existingThread != null) {
             existingThread.copy(
                 contactName = existingThread.contactName ?: item.contactName,
@@ -385,7 +399,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleOtpClick(item: OtpMessageItem) {
         if (inbox.selectionMode) {
-            inbox.toggleOtpSelection(item)
+            inbox.toggleMessageSelection(item.messageId)
         } else {
             openThreadDetailFromOtp(item)
         }
@@ -393,7 +407,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleOtpAvatarClick(item: OtpMessageItem) {
         if (inbox.selectionMode) {
-            inbox.toggleOtpSelection(item)
+            inbox.toggleMessageSelection(item.messageId)
             return
         }
         if (item.hasSavedContact) {
@@ -500,8 +514,12 @@ class MainActivity : AppCompatActivity() {
     
     
     private fun handleSearchResultClick(item: SearchResultItem) {
+        if (inbox.selectionMode) {
+            inbox.toggleMessageSelection(item.messageId)
+            return
+        }
         // Find or create thread item to navigate
-        val existingThread = inbox.allThreads.firstOrNull { it.threadId == item.threadId }
+        val existingThread = inbox.allThreads.firstOrNull { item.threadId in it.threadIds }
         val threadItem = existingThread ?: ThreadItem(
             threadId = item.threadId,
             nameOrAddress = item.sender,

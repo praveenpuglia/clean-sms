@@ -206,6 +206,35 @@ class InboxLiveUpdateTest {
         }
     }
 
+    @Test
+    fun holdingAMessageOnTheAllTabSelectsItForMarkAsReadAndDelete() {
+        AppSettings.setAllTabEnabled(context, true)
+        AppSettings.setDefaultTab(context, AppSettings.DefaultTab.ALL)
+        insertInbox(LIVE_SENDER, "Read me", read = 0)
+        insertInbox(LIVE_SENDER, "Delete me", read = 0)
+        val read = idFor(LIVE_SENDER, "Read me")
+        val delete = idFor(LIVE_SENDER, "Delete me")
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                waitForTag(MainInboxTestTags.message(read))
+                composeRule.onNodeWithTag(MainInboxTestTags.message(read)).performSemanticsAction(SemanticsActions.OnLongClick)
+                composeRule.onNodeWithTag(MainInboxTestTags.message(delete)).performClick()
+                composeRule.onNodeWithText("2 selected").assertExists()
+                composeRule.onNodeWithTag(MainInboxTestTags.message(delete)).performClick()
+                composeRule.onNodeWithContentDescription("Mark selected conversations or messages as read").performClick()
+                composeRule.waitUntil(timeoutMillis = 5_000) { readFor(read) == 1 }
+                assertEquals("only the selected message", 0, readFor(delete))
+
+                composeRule.onNodeWithTag(MainInboxTestTags.message(delete)).performSemanticsAction(SemanticsActions.OnLongClick)
+                composeRule.onNodeWithContentDescription("Delete selected conversations or messages").performClick()
+                composeRule.onNodeWithText("Delete").performClick()
+                composeRule.waitUntil(timeoutMillis = 5_000) { ids(LIVE_SENDER) == listOf(read) }
+            }
+        } finally {
+            Trash.deleteForever(context, Trash.entries(context).filter { it.address == LIVE_SENDER }.map { it.id })
+        }
+    }
+
     private fun readFor(id: Long): Int =
         context.contentResolver.query(Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.READ), "${Telephony.Sms._ID} = ?", arrayOf(id.toString()), null)!!
             .use { if (it.moveToFirst()) it.getInt(0) else -1 }

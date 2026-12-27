@@ -1,5 +1,8 @@
 package com.praveenpuglia.cleansms.ui.thread
 
+import com.praveenpuglia.cleansms.ui.SenderRuleIcons
+import com.praveenpuglia.cleansms.ui.SenderMenu
+import com.praveenpuglia.cleansms.SenderRule
 import android.text.style.URLSpan
 import androidx.annotation.DrawableRes
 import androidx.activity.compose.BackHandler
@@ -184,6 +187,8 @@ fun ThreadDetailScreen(
     onDelete: (List<Message>) -> Unit,
     onForward: (Message) -> Unit,
     onCopy: (List<Message>) -> Unit,
+    senderRules: Set<SenderRule> = emptySet(),
+    onSenderRule: (SenderRule, Boolean) -> Unit = { _, _ -> },
 ) {
     val listItems = remember(messages) { createMessageListItems(messages) }
     // TRAI takes complaints for 7 days, from the number that got the message (see TraiReport)
@@ -277,6 +282,8 @@ fun ThreadDetailScreen(
                 onBack = onBack,
                 onAvatarClick = onAvatarClick,
                 onCall = onCall,
+                senderRules = senderRules,
+                onSenderRule = onSenderRule,
                 selectionCount = selected.size,
                 onExitSelection = { selectedIds = emptySet() },
             )
@@ -402,6 +409,8 @@ private fun ThreadHeader(
     onBack: () -> Unit,
     onAvatarClick: () -> Unit,
     onCall: () -> Unit,
+    senderRules: Set<SenderRule>,
+    onSenderRule: (SenderRule, Boolean) -> Unit,
     selectionCount: Int,
     onExitSelection: () -> Unit,
 ) {
@@ -445,13 +454,16 @@ private fun ThreadHeader(
                                     .weight(1f)
                                     .padding(horizontal = 12.dp),
                             ) {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.titleLargeEmphasized,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.testTag(ThreadDetailTestTags.CONTACT_NAME),
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        label,
+                                        style = MaterialTheme.typography.titleLargeEmphasized,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false).testTag(ThreadDetailTestTags.CONTACT_NAME),
+                                    )
+                                    SenderRuleIcons(senderRules)
+                                }
                                 if (contactName != null && contactAddress != null) {
                                     Text(
                                         contactAddress,
@@ -470,6 +482,7 @@ private fun ThreadHeader(
                             Icon(painterResource(R.drawable.ic_call), contentDescription = stringResource(R.string.thread_call))
                         }
                     }
+                    if (!contactAddress.isNullOrBlank()) SenderMenu(senderRules, onSenderRule)
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

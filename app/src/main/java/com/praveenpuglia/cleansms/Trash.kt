@@ -78,8 +78,8 @@ object Trash {
     }.also { helper = it }).writableDatabase
 
     /** Moves whole conversations, one entry each. Returns the ids of the messages that left the phone's SMS store. */
-    fun moveConversations(context: Context, threadIds: Collection<Long>): Set<Long> =
-        threadIds.flatMapTo(HashSet()) { move(context, "${Telephony.Sms.THREAD_ID} = $it", asConversation = true) }
+    fun moveConversations(context: Context, conversations: Collection<Collection<Long>>): Set<Long> =
+        conversations.flatMapTo(HashSet()) { move(context, "${Telephony.Sms.THREAD_ID} IN (${it.joinToString(",")})", asConversation = true) }
 
     /** Moves single messages, one entry each. Returns the ids of those that left the phone's SMS store. */
     fun moveMessages(context: Context, messageIds: Collection<Long>): Set<Long> =
